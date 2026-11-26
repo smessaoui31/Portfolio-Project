@@ -35,8 +35,8 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
       ) : (
         <ul className="divide-y divide-line rounded-2xl border border-line">
           {orders.map((o) => (
-            <li key={o.id}>
-              <Link href={`/admin/commandes/${o.id}`} className="grid grid-cols-[auto_1fr_auto] items-center gap-4 px-4 py-4 transition hover:bg-surface md:grid-cols-[90px_1fr_auto_auto_auto]">
+            <li key={o.id} className="flex items-center">
+              <Link href={`/admin/commandes/${o.id}`} className="grid flex-1 grid-cols-[auto_1fr_auto] items-center gap-4 px-4 py-4 transition hover:bg-surface md:grid-cols-[90px_1fr_auto_auto_auto]">
                 <span className="font-display text-3xl tabular-nums">{formatParisTime(o.slotAt)}</span>
                 <span className="min-w-0">
                   <span className="block font-semibold">
@@ -45,6 +45,12 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
                   <span className="block text-sm text-muted">
                     {o.mode === "PICKUP" ? "À emporter" : "Livraison"} · {o.itemsCount} article{o.itemsCount > 1 ? "s" : ""} · {o.phone}
                   </span>
+                  {o.status === "RECEIVED" &&
+                    (o.printedAt ? (
+                      <span className="block text-sm text-ok">Ticket sorti</span>
+                    ) : (
+                      <span className="block text-sm text-muted">Ticket en attente</span>
+                    ))}
                 </span>
                 <span className="hidden md:block">
                   {o.needsRefund ? (
@@ -59,6 +65,9 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
                 </span>
                 <span className="hidden font-semibold tabular-nums md:block">{formatEuros(o.totalCents)}</span>
                 <StatusBadge status={o.status} />
+              </Link>
+              <Link href={`/admin/commandes/${o.id}/ticket`} target="_blank" className="mx-4 shrink-0 rounded-full border border-line px-3 py-1.5 text-sm font-semibold transition hover:bg-surface">
+                Imprimer
               </Link>
             </li>
           ))}

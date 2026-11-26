@@ -70,3 +70,12 @@ test("countRefundsToDo counts cancelled paid orders not yet refunded", async () 
   await prisma.orderLog.create({ data: { orderId: order.id, status: "CANCELLED", message: "Remboursement effectué" } });
   expect(await countRefundsToDo()).toBe(0);
 });
+
+test("listOrders tells whether the ticket was printed", async () => {
+  const printed = await makeOrder();
+  await prisma.order.update({ where: { id: printed.id }, data: { printedAt: NOW } });
+  const waiting = await makeOrder();
+  const rows = await listOrders({ date: "2026-11-19" });
+  expect(rows.find((r) => r.id === printed.id)?.printedAt).toEqual(NOW);
+  expect(rows.find((r) => r.id === waiting.id)?.printedAt).toBeNull();
+});

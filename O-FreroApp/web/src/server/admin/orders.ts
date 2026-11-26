@@ -15,6 +15,7 @@ export interface AdminOrderRow {
   totalCents: number;
   itemsCount: number;
   needsRefund: boolean;
+  printedAt: Date | null;
 }
 
 const ACTIVE: OrderStatus[] = ["RECEIVED", "IN_OVEN", "READY", "OUT_FOR_DELIVERY"];
@@ -49,6 +50,7 @@ export async function listOrders(filter: {
     totalCents: o.totalCents,
     itemsCount: o.items.reduce((sum, i) => sum + i.quantity, 0),
     needsRefund: refundPending(o.logs),
+    printedAt: o.printedAt,
   }));
 }
 
