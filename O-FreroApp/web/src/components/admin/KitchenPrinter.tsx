@@ -14,8 +14,8 @@ const subscribe = (listener: () => void) => {
 };
 const noSubscribe = () => () => {};
 
-/** Loads a ticket in a hidden same-origin iframe and resolves once it printed (or after 30 s). */
-function printTicket(id: string, track: (cancel: () => void) => () => void): Promise<void> {
+/** Loads a ticket in a hidden same-origin iframe and resolves once it printed, failed to load, or after 30 s. */
+function printTicket(id: string): Promise<void> {
   return new Promise((resolve) => {
     const iframe = document.createElement("iframe");
     iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
@@ -24,16 +24,45 @@ function printTicket(id: string, track: (cancel: () => void) => () => void): Pro
       if (done) return;
       done = true;
       clearTimeout(timer);
-      untrack();
       iframe.remove();
       resolve();
     };
     const timer = setTimeout(finish, PRINT_TIMEOUT_MS);
-    const untrack = track(finish);
-    iframe.addEventListener("load", () => iframe.contentWindow?.addEventListener("afterprint", finish));
+    iframe.addEventListener("load", () => {
+      try {
+        iframe.contentWindow?.addEventListener("afterprint", finish);
+      } catch {
+        // Blocked or error page from another origin: nothing will print, go to the next ticket.
+        console.warn(`Ticket ${id}: frame not accessible, skipped`);
+        finish();
+      }
+    });
     iframe.src = `/admin/commandes/${id}/ticket`;
     document.body.appendChild(iframe);
   });
+}
+
+// Outside the component: a batch the server handed out always prints to the end, even after
+// the switch is turned off or the component unmounts, and a quick off/on never starts a second loop.
+let busy = false;
+
+async function pollAndPrint(setPaused: (paused: boolean) => void) {
+  if (busy) return;
+  busy = true;
+  try {
+    const res = await fetch("/api/admin/print-queue", { method: "POST", cache: "no-store" });
+    if (!res.ok) {
+      setPaused(true);
+      return;
+    }
+    const { orderIds } = (await res.json()) as { orderIds: string[] };
+    setPaused(false);
+    for (const id of orderIds) await printTicket(id);
+  } catch {
+    setPaused(true);
+  } finally {
+    busy = false;
+  }
 }
 
 /** Kitchen station switch: when on, polls the print queue every 15 s and prints each new ticket without a click. */
@@ -45,45 +74,9 @@ export function KitchenPrinter() {
 
   useEffect(() => {
     if (embedded || !on) return;
-    let stopped = false;
-    let busy = false;
-    const pending = new Set<() => void>();
-    const track = (cancel: () => void) => {
-      pending.add(cancel);
-      return () => pending.delete(cancel);
-    };
-
-    async function tick() {
-      if (busy) return;
-      busy = true;
-      try {
-        const res = await fetch("/api/admin/print-queue", { method: "POST", cache: "no-store" });
-        if (stopped) return;
-        if (!res.ok) {
-          setPaused(true);
-          return;
-        }
-        const { orderIds } = (await res.json()) as { orderIds: string[] };
-        if (stopped) return;
-        setPaused(false);
-        for (const id of orderIds) {
-          if (stopped) break;
-          await printTicket(id, track);
-        }
-      } catch {
-        if (!stopped) setPaused(true);
-      } finally {
-        busy = false;
-      }
-    }
-
-    void tick();
-    const timer = setInterval(tick, POLL_MS);
-    return () => {
-      stopped = true;
-      clearInterval(timer);
-      [...pending].forEach((cancel) => cancel());
-    };
+    void pollAndPrint(setPaused);
+    const timer = setInterval(() => void pollAndPrint(setPaused), POLL_MS);
+    return () => clearInterval(timer);
   }, [embedded, on]);
 
   if (embedded) return null;
