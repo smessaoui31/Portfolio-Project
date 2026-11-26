@@ -19,7 +19,7 @@
 
 **Tech Stack:** Next.js 16, React 19, Prisma 7, Better Auth 1.7, Stripe (`@stripe/react-stripe-js` déjà installé, `ExpressCheckoutElement`), Motion 14, Zod 4, Vitest 5, Playwright.
 
-**Spec:** `docs/superpowers/specs/2026-11-20-fidelisation-design.md`
+**Spec:** `docs/specs/2026-11-20-fidelisation-design.md`
 
 Commandes depuis `O-FreroApp/web` avec `export PATH=/Users/sofian/.local/node/bin:$PATH`, avec la base locale sur le port 5433. Les migrations se créent avec `npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script -o prisma/migrations/<ts>_<nom>/migration.sql`, puis s'appliquent avec `npx prisma migrate deploy && npx prisma generate` (`migrate dev` refuse le mode non interactif). Ne jamais lancer `migrate reset`. Après une migration, redémarre le serveur de dev, qui garde l'ancien client Prisma en mémoire.
 

@@ -6,13 +6,12 @@ Le client commande sans compte, à emporter (avec un créneau horaire) ou en liv
 
 La page d'accueil est construite autour de **la pizza du moment**, une édition limitée qui dure deux mois. Elle affiche un numéro d'édition, un compte à rebours et l'archive des éditions passées. L'admin gère les commandes en service (son à chaque nouvelle commande, ticket imprimable), la carte, les éditions, les zones de livraison, les horaires et la fidélité.
 
-- Design : [docs/superpowers/specs/2026-11-16-ofrero-refonte-design.md](docs/superpowers/specs/2026-11-16-ofrero-refonte-design.md)
-- Plan d'implémentation : [docs/superpowers/plans/2026-11-16-ofrero-refonte.md](docs/superpowers/plans/2026-11-16-ofrero-refonte.md)
-- Documentation Holberton : [Stage 1](<Team Formation and Idea Development (Stage 1).md>), [Stage 2](<Charter Development (Stage 2).md>), [Stage 3](<Technical Documentation (Stage3).md>), [Stage 4](<MVP Development and Execution (Stage 4).md>). Ces documents décrivent la première version (Next.js et une API Express séparée), remplacée par cette refonte.
+- Conception de la refonte : [docs/specs/2026-11-16-ofrero-refonte-design.md](docs/specs/2026-11-16-ofrero-refonte-design.md), et son plan : [docs/plans/2026-11-16-ofrero-refonte.md](docs/plans/2026-11-16-ofrero-refonte.md). Chaque fonctionnalité suivante a sa conception dans [docs/specs](docs/specs) et son plan dans [docs/plans](docs/plans).
+- Documentation Holberton : [Stage 1](docs/holberton/stage-1-team-formation.md), [Stage 2](docs/holberton/stage-2-project-charter.md), [Stage 3](docs/holberton/stage-3-technical-documentation.md), [Stage 4](docs/holberton/stage-4-mvp-development.md). Ces documents décrivent la première version (Next.js et une API Express séparée), remplacée par cette refonte.
 
 ## Stack
 
-Une seule application Next.js dans [`O-FreroApp/web`](O-FreroApp/web).
+Une seule application Next.js, à la racine du dépôt.
 
 | Rôle | Outil | Version |
 |---|---|---|
@@ -31,28 +30,36 @@ Une seule application Next.js dans [`O-FreroApp/web`](O-FreroApp/web).
 
 TypeScript reste en 6.0.3 et ESLint en 9.39.5, parce que les plugins de lint de Next 16 ne prennent pas encore en charge TypeScript 7 ni ESLint 10.
 
-## Organisation du code
+## Arborescence
 
 ```
-O-FreroApp/web/
-  prisma/            schéma, migrations, seed (carte, horaires, zone, éditions, admin)
-  src/domain/        règles métier pures : créneaux, prix, livraison, fidélité, éditions, statuts
-  src/server/        services avec accès base, testés en intégration
-  src/app/(site)/    pages publiques : accueil, carte, éditions, commande, suivi, compte
-  src/app/admin/     back-office
-  src/app/api/       auth, webhook Stripe, suivi de commande, alerte nouvelles commandes
-  e2e/               parcours Playwright
+.
+├── docs/
+│   ├── holberton/        livrables Holberton (stages 1 à 4) et leurs schémas
+│   ├── specs/            conception validée avant chaque fonctionnalité
+│   └── plans/            plan d'implémentation de chaque fonctionnalité
+├── e2e/                  parcours Playwright, sur un build de production
+├── prisma/               schéma, migrations, seed et carte du restaurant
+├── public/               logo et photos des pizzas
+├── scripts/              base PostgreSQL locale et remise à zéro
+└── src/
+    ├── app/
+    │   ├── (site)/       pages publiques : accueil, carte, éditions, commande, suivi, compte
+    │   ├── admin/        back-office
+    │   ├── api/          auth, webhook Stripe, suivi, alertes et file d'impression
+    │   └── actions/      actions serveur appelées depuis les pages
+    ├── components/       composants React, rangés par fonctionnalité
+    ├── domain/           règles métier pures : créneaux, prix, livraison, fidélité, éditions
+    ├── server/           services avec accès à la base, testés en intégration
+    ├── lib/              auth, base, e-mails, en-têtes de sécurité, utilitaires
+    └── emails/           gabarits des e-mails
 ```
 
-Le serveur recalcule toujours les prix. Toutes les heures sont calculées dans le fuseau `Europe/Paris`.
+Les tests sont à côté du code qu'ils vérifient (`*.test.ts`). Le serveur recalcule toujours les prix. Toutes les heures sont calculées dans le fuseau `Europe/Paris`.
 
 ## Démarrer en local
 
-Les commandes se lancent depuis `O-FreroApp/web`, avec Node 24.
-
-```bash
-cd O-FreroApp/web
-```
+Les commandes se lancent depuis la racine du dépôt, avec Node 24.
 
 ```bash
 npm install

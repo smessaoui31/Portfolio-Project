@@ -8,7 +8,7 @@
 
 **Tech Stack:** Next.js 16 (App Router), Prisma 7 / PostgreSQL 17, Vitest 5, React 19.
 
-**Spec:** `docs/superpowers/specs/2026-11-26-impression-cuisine-design.md`
+**Spec:** `docs/specs/2026-11-26-impression-cuisine-design.md`
 
 Toutes les commandes se lancent depuis `O-FreroApp/web`. Avant d'écrire du code Next, lire le guide concerné dans `node_modules/next/dist/docs/` (voir `AGENTS.md`). Travail sur la branche `feat/impression-cuisine`.
 

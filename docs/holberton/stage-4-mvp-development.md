@@ -1,6 +1,6 @@
 # 🍕 O’Frero Pizza — MVP Development & Sprint Documentation
 <p align="center">
-  <img src="/Templates/ofrero-pizza-logo.png" alt="O'Frero Pizza Logo" width="400" />
+  <img src="images/ofrero-pizza-logo.png" alt="O'Frero Pizza Logo" width="400" />
 </p>
 
 ##  Project Overview

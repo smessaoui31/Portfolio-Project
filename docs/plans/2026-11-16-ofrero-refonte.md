@@ -8,7 +8,7 @@
 
 **Tech Stack:** Node 24, Next 16.4.6, React 19.3.1, TypeScript 6.0.3, Tailwind CSS 4.3.5, Prisma 7.10.1 + @prisma/adapter-pg 7.10.1, PostgreSQL 17 (Docker), Better Auth 1.7.25, Stripe 23.1.0 + @stripe/stripe-js 10.3.0 + @stripe/react-stripe-js 7.1.0, Zod 4.6.7, Zustand 5.1.0, @radix-ui/react-dialog 1.3.1, date-fns 4.4.0 + @date-fns/tz 1.5.0, Resend 6.38.1, Motion 14.14.0, Vitest 5.1.0, Playwright 1.65.1, ESLint 9.39.5, tsx 4.23.15, dotenv 18.0.10.
 
-**Spec:** `docs/superpowers/specs/2026-11-16-ofrero-refonte-design.md` (à lire en entier avant de commencer).
+**Spec:** `docs/specs/2026-11-16-ofrero-refonte-design.md` (à lire en entier avant de commencer).
 
 ## Global Constraints
 

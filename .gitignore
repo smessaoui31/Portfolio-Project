@@ -1,73 +1,47 @@
-# ============================
-# Node / TypeScript project
-# ============================
+# Dependencies (this project uses npm)
+/node_modules
+yarn.lock
+pnpm-lock.yaml
+.pnp
+.pnp.*
+.yarn/
 
-# Node modules
-node_modules/
-
-# TypeScript build output
-dist/
-build/
+# Next.js
+/.next/
+/out/
+next-env.d.ts
 *.tsbuildinfo
 
+# Generated Prisma client (npm install runs prisma generate)
+/src/generated/
+
+# Environment variables: only the templates are committed
+.env*
+!.env.example
+!.env.test.example
+
+# Local PostgreSQL data (npm run db:local)
+/.pgdata/
+
+# Tests
+/coverage/
+/test-results/
+/playwright-report/
+/blob-report/
+
 # Logs
-logs/
 *.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
 
-# Local environment variables
-.env
-.env.local
-.env.*.local
+# Hosting and certificates
+.vercel
+*.pem
 
-# OS generated files
+# OS and editors
 .DS_Store
 Thumbs.db
-
-# IDE / Editor folders
 .vscode/
 .idea/
 *.swp
-*.swo
 
-# Coverage / testing
-coverage/
-.nyc_output/
-
-# Temporary / cache files
-.tmp/
-.cache/
-*.tmp
-*.bak
-*.old
-
-# Swagger generated files
-openapi/*.yaml
-openapi/*.yml
-
-# Ce projet utilise npm — les lockfiles d'autres gestionnaires ne doivent pas être commités
-yarn.lock
-pnpm-lock.yaml
-
-# Docker artifacts (if used later)
-Dockerfile
-docker-compose.yml
-*.tar
-
-# Misc
-*.tgz
-*.zip
-
-# Uploads / temp files
-uploads/
-tmp/
-temp/
-# Brainstorming mockups
+# Local tooling (brainstorming mockups, plan workspaces)
 .superpowers/
-
-# O'Frero web app: lockfile and local database are part of the project
-!O-FreroApp/web/package-lock.json
-!O-FreroApp/web/docker-compose.yml

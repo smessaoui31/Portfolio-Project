@@ -89,7 +89,7 @@
 ---
 
 ## 📊 User Journey MVP
-![User Journey MVP](/Templates/user_journey_mvp_pizza_vertical_color.svg)
+![User Journey MVP](images/user-journey-mvp.svg)
 
 ### Steps
 1. **Home** → landing page introducing O’Frero Pizza.

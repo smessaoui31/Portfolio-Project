@@ -11,7 +11,7 @@
 
 **Tech Stack:** Next.js 16, React 19, Prisma 7 (`prisma-client`, Postgres), Zod 4, Zustand 5, Vitest 5, Playwright 1.65.
 
-**Spec:** `docs/superpowers/specs/2026-11-20-migration-carte-design.md` (annexe A = la carte de référence)
+**Spec:** `docs/specs/2026-11-20-migration-carte-design.md` (annexe A = la carte de référence)
 
 Toutes les commandes se lancent depuis `O-FreroApp/web` avec `export PATH=/Users/sofian/.local/node/bin:$PATH`, avec la base locale sur le port 5433 (`npm run db:local`).
 

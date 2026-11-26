@@ -1,7 +1,7 @@
 <div align="center">
-  <img src="/Templates/ofrero-pizza-logo.png" alt="Logo 1" width="400"/>
+  <img src="images/ofrero-pizza-logo.png" alt="Logo 1" width="400"/>
   <span style="margin: 0 20px;"></span>
-  <img src="/Templates/holberton.png" alt="Logo 2" width="400"/>
+  <img src="images/holberton-logo.png" alt="Logo 2" width="400"/>
 </div>
 
 ## Table of Contents
@@ -88,7 +88,7 @@ We designed simple wireframes for the MVP :
 ---
 
 <p align="center">
-  <img src="/Templates/mermaid.png" alt="Flowchart Documentation Architecture" width="1200" />
+  <img src="images/architecture-flowchart.png" alt="Flowchart Documentation Architecture" width="1200" />
 </p>
 
 Let me explain you now what this flowchart said 
@@ -170,7 +170,7 @@ For this part , i will do a simple example of illustration to make sure you will
 Don’t worry, I’ll give some clear explanations of this diagram right below, presented in a table so that it’s clearer and more pleasant to read for your lovely eyes haha. (Mainly because I know Fabien has a thing for tables 😄 ... or Hugo why not)
 
 <p align="center">
-  <img src="/Templates/DiagramBackEndCasses.svg" alt="Diagram Back end Classes" width="1200" />
+  <img src="images/backend-class-diagram.svg" alt="Diagram Back end Classes" width="1200" />
 </p>
 
 ### Backend Components Overview
@@ -199,7 +199,7 @@ For the relational database we did a diagram directly on mermaid.
 Just note , i did this database based on our MVP. It is likely to change in the future with new implementations over time (for example , real-time delivery tracking on the map).
 
 <p align="center">
-  <img src="/Templates/dbdiagram.png" alt="Database diagram" width="900" />
+  <img src="images/database-diagram.png" alt="Database diagram" width="900" />
 </p>
 
 
@@ -244,7 +244,7 @@ Below are three critical user flows: **Login**, **Browse & Add to Cart**, and **
 For this case , I drew a lot of inspiration from our previous project on HBNB. It was a great resource for illustrating and implementing the back end of the project. Although it was in a different language, the structure and understanding were very similar. 
 
 <p align="center">
-  <img src="/Templates/userlogin.png" alt="UserLogin" width="800" />
+  <img src="images/user-login.png" alt="UserLogin" width="800" />
   </p>
 
   ### 📝 Explanation
@@ -261,7 +261,7 @@ For this case , I drew a lot of inspiration from our previous project on HBNB. I
 We've all placed an order on a website to get a delicious pizza or "dwich", but did we know exactly what was happening behind the scenes? 
 
 <p align="center">
-  <img src="/Templates/browseandaddtocart.png" alt="Browse and add to cart" width="800" />
+  <img src="images/browse-and-add-to-cart.png" alt="Browse and add to cart" width="800" />
   </p>
 
   This diagram requires a little more explanation than the previous one. 
@@ -289,7 +289,7 @@ We've all placed an order on a website to get a delicious pizza or "dwich", but 
 This is definitely the most complicated part to explain to you because I'm really starting from scratch, having never used Stripe before. You should know that I relied heavily on the [Stripe](https://stripe.com/fr/resources/more/how-to-integrate-a-payment-gateway-into-a-website) website and the [Stripe's Documentation](https://docs.stripe.com/checkout/fulfillment).
 
 <p align="center">
-  <img src="/Templates/CheckoutPayment.png" alt="Checkou and payment" width="800" />
+  <img src="images/checkout-payment.png" alt="Checkou and payment" width="800" />
   </p>
 
   ### 💳 Explanation : Checkout & Payment

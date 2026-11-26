@@ -1,4 +1,4 @@
-// The menu of ofreropizza.com as sold on 2026-11-20 (see docs/superpowers/specs/2026-11-20-migration-carte-design.md, annex A).
+// The menu of ofreropizza.com as sold on 2026-11-20 (see docs/specs/2026-11-20-migration-carte-design.md, annex A).
 // Prices in cents. Read by prisma/seed.ts.
 
 export type SupplementFamily = "CHEESE" | "MEAT" | "FISH" | "VEGETABLE" | "OTHER";
