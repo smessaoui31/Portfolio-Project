@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { readKitchenPrinting, saveKitchenPrinting } from "@/lib/device-storage";
 
@@ -46,7 +47,7 @@ function printTicket(id: string): Promise<void> {
 // the switch is turned off or the component unmounts, and a quick off/on never starts a second loop.
 let busy = false;
 
-async function pollAndPrint(setPaused: (paused: boolean) => void) {
+async function pollAndPrint(setPaused: (paused: boolean) => void, refresh: () => void) {
   if (busy) return;
   busy = true;
   try {
@@ -57,6 +58,8 @@ async function pollAndPrint(setPaused: (paused: boolean) => void) {
     }
     const { orderIds } = (await res.json()) as { orderIds: string[] };
     setPaused(false);
+    // printedAt is already set: show "Ticket sorti" in the orders list right away.
+    if (orderIds.length > 0) refresh();
     for (const id of orderIds) await printTicket(id);
   } catch {
     setPaused(true);
@@ -71,27 +74,34 @@ export function KitchenPrinter() {
   const embedded = useSyncExternalStore(noSubscribe, () => window.self !== window.top, () => true);
   const on = useSyncExternalStore(subscribe, readKitchenPrinting, () => false);
   const [paused, setPaused] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
     if (embedded || !on) return;
-    void pollAndPrint(setPaused);
-    const timer = setInterval(() => void pollAndPrint(setPaused), POLL_MS);
+    const refresh = () => router.refresh();
+    void pollAndPrint(setPaused, refresh);
+    const timer = setInterval(() => void pollAndPrint(setPaused, refresh), POLL_MS);
     return () => clearInterval(timer);
-  }, [embedded, on]);
+  }, [embedded, on, router]);
 
   if (embedded) return null;
 
   return (
-    <div className="flex items-center gap-3 print:hidden">
+    <div className="hidden items-center gap-3 md:flex print:hidden">
       <button
         type="button"
         aria-pressed={on}
         onClick={() => {
+          if (!on && !window.confirm("Cet appareil imprimera chaque nouvelle commande. C'est bien l'ordinateur de la cuisine ?")) return;
           saveKitchenPrinting(!on);
           listeners.forEach((notify) => notify());
           setPaused(false);
         }}
-        className="rounded-full border border-line-2 px-3 py-1 text-xs text-muted-2 transition hover:text-fg aria-pressed:border-ok aria-pressed:text-ok"
+        className={`rounded-full border px-3 py-1 text-xs transition ${
+          on && paused
+            ? "border-danger text-danger"
+            : "border-line-2 text-muted-2 hover:text-fg aria-pressed:border-ok aria-pressed:text-ok"
+        }`}
       >
         {on && paused ? "Impression en pause" : "Impression auto"}
       </button>
