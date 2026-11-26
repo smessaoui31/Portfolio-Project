@@ -35,8 +35,8 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
       ) : (
         <ul className="divide-y divide-line rounded-2xl border border-line">
           {orders.map((o) => (
-            <li key={o.id} className="flex items-center">
-              <Link href={`/admin/commandes/${o.id}`} className="grid flex-1 grid-cols-[auto_1fr_auto] items-center gap-4 px-4 py-4 transition hover:bg-surface md:grid-cols-[90px_1fr_auto_auto_auto]">
+            <li key={o.id} className="flex flex-col md:flex-row md:items-center">
+              <Link href={`/admin/commandes/${o.id}`} className="grid min-w-0 grid-cols-[auto_1fr_auto] items-center gap-4 px-4 py-4 transition hover:bg-surface md:flex-1 md:grid-cols-[90px_1fr_auto_auto_auto]">
                 <span className="font-display text-3xl tabular-nums">{formatParisTime(o.slotAt)}</span>
                 <span className="min-w-0">
                   <span className="block font-semibold">
@@ -66,7 +66,7 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
                 <span className="hidden font-semibold tabular-nums md:block">{formatEuros(o.totalCents)}</span>
                 <StatusBadge status={o.status} />
               </Link>
-              <Link href={`/admin/commandes/${o.id}/ticket`} target="_blank" className="mx-4 shrink-0 rounded-full border border-line px-3 py-1.5 text-sm font-semibold transition hover:bg-surface">
+              <Link href={`/admin/commandes/${o.id}/ticket`} target="_blank" className="mx-4 mb-3 shrink-0 self-end rounded-full border border-line px-3 py-1.5 text-sm font-semibold transition hover:bg-surface md:mb-0 md:self-auto">
                 Imprimer
               </Link>
             </li>
