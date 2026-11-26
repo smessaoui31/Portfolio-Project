@@ -6,7 +6,7 @@ import { castVote, createPoll, deletePoll, getPollView, type PollView } from "@/
 
 export async function voteAction(
   candidateId: string,
-): Promise<{ ok: true; view: PollView | null } | { ok: false; error: "SIGN_IN" | "NOT_FOUND" | "CLOSED" | "ALREADY_VOTED" }> {
+): Promise<{ ok: true; view: PollView | null } | { ok: false; error: "SIGN_IN" | "NOT_FOUND" | "CLOSED" | "ALREADY_VOTED" | "VERIFY_EMAIL" }> {
   const session = await getSession();
   if (!session) return { ok: false, error: "SIGN_IN" };
   const at = now();

@@ -2,6 +2,7 @@ import { beforeAll, expect, test } from "vitest";
 import { prisma } from "@/lib/db";
 import { runSeed } from "../../prisma/seed";
 import { resetDb } from "./test/db";
+import { makeUser } from "./test/fixtures";
 
 beforeAll(async () => {
   await resetDb();
@@ -67,4 +68,11 @@ test("seed can run twice without duplicating data", async () => {
   expect(await prisma.productOptionGroup.count({ where: { product: { name: "Menu Maxi" } } })).toBe(5);
   expect(await prisma.serviceWindow.count()).toBe(9);
   expect(await prisma.user.count({ where: { role: "ADMIN" } })).toBe(1);
+});
+
+test("seed refuses to promote an account someone else created with the admin e-mail", async () => {
+  await resetDb();
+  const squatter = await makeUser({ email: process.env.ADMIN_EMAIL, emailVerified: false });
+  await expect(runSeed(prisma)).rejects.toThrow(/ADMIN_EMAIL/);
+  expect(await prisma.user.findUniqueOrThrow({ where: { id: squatter.id } })).toMatchObject({ role: "USER", emailVerified: false });
 });

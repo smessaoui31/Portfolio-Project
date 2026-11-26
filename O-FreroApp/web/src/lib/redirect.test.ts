@@ -10,3 +10,10 @@ test("safeNext keeps internal paths only", () => {
   expect(safeNext("https://evil.com")).toBe("/compte");
   expect(safeNext("javascript:alert(1)")).toBe("/compte");
 });
+
+test("safeNext refuses paths the browser turns into another host", () => {
+  // Browsers drop tabs and newlines from URLs: "/\t/evil.com" becomes "//evil.com".
+  expect(safeNext("/\t/evil.com")).toBe("/compte");
+  expect(safeNext("/\n/evil.com")).toBe("/compte");
+  expect(safeNext("/\r\n/evil.com")).toBe("/compte");
+});

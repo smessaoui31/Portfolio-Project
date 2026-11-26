@@ -12,6 +12,17 @@ export const auth = betterAuth({
   baseURL: env.BETTER_AUTH_URL,
   secret: env.BETTER_AUTH_SECRET,
   database: prismaAdapter(prisma, { provider: "postgresql" }),
+  // On in production only (Better Auth's default). Counters live in the database: on Vercel
+  // each instance has its own memory, so in-memory counters would keep starting over.
+  rateLimit: {
+    storage: "database",
+    customRules: {
+      "/sign-in/email": { window: 15 * 60, max: 10 },
+      "/sign-up/email": { window: 60 * 60, max: 10 },
+      "/request-password-reset": { window: 60 * 60, max: 5 },
+      "/send-verification-email": { window: 60 * 60, max: 5 },
+    },
+  },
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,

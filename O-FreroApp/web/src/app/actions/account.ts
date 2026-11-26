@@ -10,6 +10,9 @@ import { reorderLines } from "@/server/account-orders";
 import { createOrdersLinkToken } from "@/server/accounts";
 import { deleteAddress, saveAddress, setDefaultAddress, type AddressInput } from "@/server/addresses";
 import type { DescribedLine } from "@/server/cart";
+import { hitRateLimit, type RateRule } from "@/server/rate-limit";
+
+const ORDERS_LINK_RULE: RateRule = { max: 3, windowSeconds: 60 * 60 };
 
 export async function reorderAction(orderId: string): Promise<{ lines: DescribedLine[]; skipped: string[] } | null> {
   const session = await getSession();
@@ -39,6 +42,7 @@ export async function requestOrdersLinkAction(): Promise<{ ok: boolean }> {
   if (!session) return { ok: false };
   const user = await prisma.user.findUnique({ where: { id: session.user.id }, select: { email: true, emailVerified: true, ordersLinkedAt: true } });
   if (!user?.emailVerified || user.ordersLinkedAt) return { ok: false };
+  if (!(await hitRateLimit(`orders-link:${session.user.id}`, ORDERS_LINK_RULE, now()))) return { ok: false };
   const token = createOrdersLinkToken(session.user.id, user.email, now());
   await sendEmail({ to: user.email, ...ordersLinkEmail(`${env.BETTER_AUTH_URL.replace(/\/$/, "")}/compte/rattacher?jeton=${encodeURIComponent(token)}`) });
   return { ok: true };

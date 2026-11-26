@@ -233,3 +233,30 @@ describe("very small totals", () => {
     if (!r.ok) expect(r.message).toContain("0,50");
   });
 });
+
+describe("throttling", () => {
+  beforeEach(async () => {
+    await prisma.actionThrottle.deleteMany();
+  });
+
+  const from = (ip: string) => ({ ...ctx, throttle: { ip } });
+  const withEmail = (email: string) => validPickup({ customer: { firstName: "Karim", phone: "0612345678", email } });
+
+  test("one IP address can try 10 orders in 15 minutes, not more", async () => {
+    for (let i = 0; i < 10; i++) {
+      expect(await placeOrder(withEmail(`client${i}@exemple.fr`), from("203.0.113.7"))).toMatchObject({ ok: true });
+    }
+    const refused = await placeOrder(withEmail("client10@exemple.fr"), from("203.0.113.7"));
+    expect(refused).toMatchObject({ ok: false, error: "RATE_LIMITED" });
+    if (!refused.ok) expect(refused.message).toContain("06 15 80 51 47");
+    expect(await placeOrder(withEmail("client11@exemple.fr"), from("203.0.113.8"))).toMatchObject({ ok: true });
+  });
+
+  test("one e-mail address receives at most 5 order confirmations an hour", async () => {
+    for (let i = 0; i < 5; i++) {
+      expect(await placeOrder(withEmail("cible@exemple.fr"), from(`198.51.100.${i}`))).toMatchObject({ ok: true });
+    }
+    expect(await placeOrder(withEmail("Cible@Exemple.fr"), from("198.51.100.9"))).toMatchObject({ ok: false, error: "RATE_LIMITED" });
+    expect(sent.filter((m) => m.to === "cible@exemple.fr")).toHaveLength(5);
+  });
+});

@@ -13,6 +13,7 @@ const ERRORS = {
   NOT_FOUND: "Ce vote n'existe plus.",
   CLOSED: "Le vote est terminé.",
   ALREADY_VOTED: "Tu as déjà voté.",
+  VERIFY_EMAIL: "Confirme d'abord ton adresse e-mail avec le lien reçu à l'inscription, puis vote.",
 } as const;
 
 /** Vote for the next pizza of the moment; results appear once you voted, or when the vote ends. */

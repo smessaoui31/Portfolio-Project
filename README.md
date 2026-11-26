@@ -148,7 +148,7 @@ Le paiement Stripe réel n'est testé qu'avec `E2E_STRIPE=1`, des clés de test 
 
 Le site est prévu pour Vercel, avec une base PostgreSQL hébergée (Neon, Supabase…).
 
-1. Variables d'environnement : toutes celles de `.env.example`. `BETTER_AUTH_URL` doit être l'URL publique du site.
+1. Variables d'environnement : toutes celles de `.env.example`. `BETTER_AUTH_URL` doit être l'URL publique du site. Génère un nouveau `BETTER_AUTH_SECRET` pour la production, et choisis pour `ADMIN_EMAIL` une adresse à toi plutôt que celle de l'exemple, avec un `ADMIN_PASSWORD` long. Le seed refuse de donner les droits admin à un compte déjà créé avec cette adresse par quelqu'un d'autre : lance-le avant d'ouvrir le site au public. Ne définis jamais `E2E` ni `OFRERO_NOW` en production.
 2. Base de données :
 
    ```bash

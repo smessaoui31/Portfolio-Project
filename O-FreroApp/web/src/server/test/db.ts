@@ -2,6 +2,8 @@ import { prisma } from "@/lib/db";
 import { resetFixtureCache } from "./fixtures";
 
 const TABLES = [
+  "ActionThrottle",
+  "rateLimit",
   "PollVote",
   "PollCandidate",
   "Poll",

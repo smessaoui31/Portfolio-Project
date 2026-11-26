@@ -6,15 +6,22 @@ import { CartError, orderTotalCents, priceCart, type CartErrorCode, type PricedC
 import { computeSlots, isValidSlot } from "@/domain/slots";
 import { prisma } from "@/lib/db";
 import { formatEuros } from "@/lib/money";
+import { SITE } from "@/lib/site";
 import { getCurrentEditionRef, getPricedProducts } from "./catalog";
 import { expireStalePendingOrders, releasePendingOrdersOfUser } from "./lifecycle";
 import { matchSlotsFor } from "./match-nights";
 import { notifyOrderReceived } from "./notifications";
 import { releaseOrderResources } from "./order-resources";
 import { createPaymentIntent, isOnlinePaymentEnabled } from "./payments";
+import { hitRateLimit, type RateRule } from "./rate-limit";
 import { getActiveZones, getSettings, getSlotOptions } from "./settings";
 
 const STRIPE_MINIMUM_CENTS = 50;
+
+/** Generous enough for customers behind one shared mobile IP on a busy evening. */
+export const ORDER_IP_RULE: RateRule = { max: 10, windowSeconds: 15 * 60 };
+/** Each order e-mails a confirmation: caps what a stranger can send to someone's inbox. */
+export const ORDER_EMAIL_RULE: RateRule = { max: 5, windowSeconds: 60 * 60 };
 
 const phone = z
   .string()
@@ -67,6 +74,7 @@ export type PlaceOrderError =
   | "REWARD_PICKUP_ONLY"
   | "PAYMENT_UNAVAILABLE"
   | "ONLINE_MINIMUM"
+  | "RATE_LIMITED"
   | CartErrorCode;
 
 export const ORDER_ERROR_MESSAGES: Record<PlaceOrderError, string> = {
@@ -81,6 +89,7 @@ export const ORDER_ERROR_MESSAGES: Record<PlaceOrderError, string> = {
   REWARD_PICKUP_ONLY: "La pizza offerte est réservée aux commandes à emporter.",
   PAYMENT_UNAVAILABLE: "Le paiement en ligne est indisponible pour le moment. Tu peux payer au retrait ou nous appeler.",
   ONLINE_MINIMUM: "Le paiement en ligne n'est possible qu'à partir de 0,50 €. Choisis le paiement au retrait.",
+  RATE_LIMITED: `Trop de commandes en peu de temps. Réessaie dans quelques minutes ou appelle-nous au ${SITE.phoneDisplay}.`,
   EMPTY: "Ton panier est vide.",
   INVALID_QUANTITY: "Une quantité de ton panier n'est pas valide.",
   UNKNOWN_PRODUCT: "Un produit de ton panier n'existe plus.",
@@ -126,10 +135,21 @@ const fail = (error: PlaceOrderError, detail?: { productName?: string; minOrderC
   message: orderErrorMessage(error, detail),
 });
 
-export async function placeOrder(input: unknown, ctx: { userId: string | null; now: Date }): Promise<PlaceOrderResult> {
+/**
+ * `throttle` comes with every request from the site (the visitor's IP): attempts are then
+ * counted per IP, and confirmations per e-mail address.
+ */
+export async function placeOrder(
+  input: unknown,
+  ctx: { userId: string | null; now: Date; throttle?: { ip: string } },
+): Promise<PlaceOrderResult> {
+  if (ctx.throttle && !(await hitRateLimit(`order:ip:${ctx.throttle.ip}`, ORDER_IP_RULE, ctx.now))) return fail("RATE_LIMITED");
   const parsed = placeOrderSchema.safeParse(input);
   if (!parsed.success) return fail("VALIDATION");
   const data = parsed.data;
+  if (ctx.throttle && !(await hitRateLimit(`order:email:${data.customer.email}`, ORDER_EMAIL_RULE, ctx.now))) {
+    return fail("RATE_LIMITED");
+  }
 
   if (data.mode === "DELIVERY" && data.paymentMethod === "AT_PICKUP") return fail("DELIVERY_REQUIRES_ONLINE");
   if (data.mode === "DELIVERY" && !data.address) return fail("ADDRESS_REQUIRED");

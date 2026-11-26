@@ -98,10 +98,17 @@ export async function runSeed(db: PrismaClient): Promise<void> {
 async function seedAdmin(db: PrismaClient) {
   const { env } = await import("../src/lib/env");
   const email = env.ADMIN_EMAIL.toLowerCase();
-  if (!(await db.user.findUnique({ where: { email } }))) {
-    const { auth } = await import("../src/lib/auth");
-    await auth.api.signUpEmail({ body: { email, password: env.ADMIN_PASSWORD, name: env.ADMIN_NAME } });
+  const existing = await db.user.findUnique({ where: { email }, select: { role: true } });
+  if (existing?.role === "ADMIN") return;
+  // Anyone can sign up with any address: an account we did not create here keeps its
+  // owner's password, so promoting it would hand the back-office to whoever made it.
+  if (existing) {
+    throw new Error(
+      `Un compte non admin existe déjà avec ADMIN_EMAIL (${email}) : promotion refusée. Supprime ce compte ou choisis une autre adresse.`,
+    );
   }
+  const { auth } = await import("../src/lib/auth");
+  await auth.api.signUpEmail({ body: { email, password: env.ADMIN_PASSWORD, name: env.ADMIN_NAME } });
   await db.user.update({ where: { email }, data: { role: "ADMIN", emailVerified: true } });
 }
 

@@ -3,6 +3,7 @@
 import { quoteDelivery } from "@/domain/delivery";
 import { computeSlots, serviceLabel } from "@/domain/slots";
 import type { CartLineInput, FulfillmentMode } from "@/domain/types";
+import { clientIp } from "@/lib/client-ip";
 import { now } from "@/lib/clock";
 import { getSession } from "@/lib/session";
 import { orderErrorMessage, placeOrder, type PlaceOrderInput, type PlaceOrderResult } from "@/server/orders";
@@ -61,5 +62,5 @@ export async function rateOrderAction(token: string, score: RatingScore, comment
 
 export async function placeOrderAction(input: PlaceOrderInput): Promise<PlaceOrderResult> {
   const session = await getSession();
-  return placeOrder(input, { userId: session?.user.id ?? null, now: now() });
+  return placeOrder(input, { userId: session?.user.id ?? null, now: now(), throttle: { ip: await clientIp() } });
 }

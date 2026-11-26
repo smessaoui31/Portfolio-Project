@@ -93,6 +93,24 @@ model Verification {
   @@map("verification")
 }
 
+/// Better Auth rate limit counters, kept in the database so every server instance shares them.
+model RateLimit {
+  id          String @id
+  key         String @unique
+  count       Int
+  /// Milliseconds since epoch
+  lastRequest BigInt
+
+  @@map("rateLimit")
+}
+
+/// Fixed-window counters for the site's own actions (orders, e-mails), shared by every server instance.
+model ActionThrottle {
+  key         String   @id
+  windowStart DateTime
+  count       Int
+}
+
 /**
  * ---------- Catalog ----------
  */

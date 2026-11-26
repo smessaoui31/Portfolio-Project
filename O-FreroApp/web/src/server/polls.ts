@@ -51,7 +51,10 @@ export async function castVote(
   userId: string,
   candidateId: string,
   now: Date,
-): Promise<{ ok: true } | { ok: false; error: "NOT_FOUND" | "CLOSED" | "ALREADY_VOTED" }> {
+): Promise<{ ok: true } | { ok: false; error: "NOT_FOUND" | "CLOSED" | "ALREADY_VOTED" | "VERIFY_EMAIL" }> {
+  // One vote per proven e-mail: otherwise throwaway sign-ups could stuff the ballot.
+  const voter = await prisma.user.findUnique({ where: { id: userId }, select: { emailVerified: true } });
+  if (!voter?.emailVerified) return { ok: false, error: "VERIFY_EMAIL" };
   const candidate = await prisma.pollCandidate.findUnique({ where: { id: candidateId }, include: { poll: true } });
   if (!candidate) return { ok: false, error: "NOT_FOUND" };
   if (now >= candidate.poll.closesAt) return { ok: false, error: "CLOSED" };
