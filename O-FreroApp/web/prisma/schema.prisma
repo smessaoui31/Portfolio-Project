@@ -340,6 +340,8 @@ model Order {
   edition               Edition?        @relation(fields: [editionId], references: [id], onDelete: SetNull)
   stripePaymentIntentId String?         @unique
   confirmationSentAt    DateTime?
+  /// Set when the kitchen station takes the order to print its ticket.
+  printedAt             DateTime?
   /// REORDER when placed from "Recommander" (home card or account history).
   source                OrderSource     @default(WEB)
   rating                OrderRating?
