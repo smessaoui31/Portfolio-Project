@@ -125,6 +125,23 @@ OFRERO_NOW=2027-01-05T18:00:00Z npm run dev
 
 Sans clés Stripe, seule la vente à emporter payée au retrait est proposée.
 
+## Impression en cuisine
+
+Un seul ordinateur imprime les tickets, celui de la cuisine.
+
+1. Branche l'imprimante réseau et définis-la comme imprimante par défaut de l'ordinateur.
+2. Crée un raccourci Chrome avec `--kiosk-printing`, ouvert sur la liste des commandes. Exemple sous Windows :
+
+   ```text
+   "C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk-printing https://<domaine>/admin/commandes
+   ```
+
+3. Connecte-toi en admin, puis allume « Impression auto » et « Activer le son ». Fais-le sur ce poste seulement.
+
+Chaque nouvelle commande sort alors toute seule, une fois. Si « Impression en pause » s'affiche, la session admin a expiré : reconnecte-toi.
+
+Un ticket raté se ressort avec le lien « Imprimer » de la liste des commandes.
+
 ## Tests
 
 | Commande | Ce qu'elle lance |

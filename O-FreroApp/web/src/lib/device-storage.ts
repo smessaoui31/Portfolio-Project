@@ -74,3 +74,14 @@ export function readReferralCode(): string | null {
   if (!saved || typeof saved.code !== "string" || saved.expiresAt < Date.now()) return null;
   return saved.code;
 }
+
+const KITCHEN_PRINTING = "ofrero-kitchen-printing";
+
+/** Whether this computer is the kitchen station that prints new orders by itself. */
+export function readKitchenPrinting(): boolean {
+  return read<boolean>(local, KITCHEN_PRINTING) === true;
+}
+
+export function saveKitchenPrinting(on: boolean): void {
+  write(local, KITCHEN_PRINTING, on);
+}

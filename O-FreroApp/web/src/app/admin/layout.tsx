@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AdminNav } from "@/components/admin/AdminNav";
+import { KitchenPrinter } from "@/components/admin/KitchenPrinter";
 import { NewOrderAlert } from "@/components/admin/NewOrderAlert";
 import { requireAdmin } from "@/lib/session";
 
@@ -15,7 +16,10 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
       <div className="min-w-0">
         <header className="flex items-center justify-between gap-4 border-b border-line px-4 py-3 md:px-8 print:hidden">
           <p className="text-sm text-muted">Connecté : {session.user.email}</p>
-          <NewOrderAlert />
+          <div className="flex items-center gap-3">
+            <KitchenPrinter />
+            <NewOrderAlert />
+          </div>
         </header>
         <main className="px-4 py-8 md:px-8">{children}</main>
       </div>
