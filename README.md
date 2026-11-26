@@ -130,15 +130,25 @@ Sans clés Stripe, seule la vente à emporter payée au retrait est proposée.
 Un seul ordinateur imprime les tickets, celui de la cuisine.
 
 1. Branche l'imprimante réseau et définis-la comme imprimante par défaut de l'ordinateur.
-2. Crée un raccourci Chrome avec `--kiosk-printing`, ouvert sur la liste des commandes. Exemple sous Windows :
+2. Crée un raccourci Chrome avec `--kiosk-printing`, ouvert sur la liste des commandes. Utilise un profil Chrome dédié avec `--user-data-dir` : si Chrome est déjà ouvert avec le même profil, `--kiosk-printing` est ignoré. Exemple sous Windows :
 
    ```text
-   "C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk-printing https://<domaine>/admin/commandes
+   "C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk-printing --user-data-dir="C:\ofrero-cuisine" https://<domaine>/admin/commandes
    ```
 
-3. Connecte-toi en admin, puis allume « Impression auto » et « Activer le son ». Fais-le sur ce poste seulement.
+3. Connecte-toi en admin dans cette fenêtre, puis allume « Impression auto » et « Activer le son ». Fais-le sur ce poste seulement : le bouton « Impression auto » n'apparaît pas sur téléphone, et un message te demande de confirmer que c'est bien l'ordinateur de la cuisine.
 
-Chaque nouvelle commande sort alors toute seule, une fois. Si « Impression en pause » s'affiche, la session admin a expiré : reconnecte-toi.
+Allume « Impression auto » avant le service. La première fois, toutes les commandes du jour encore « Reçue » et pas encore imprimées sortent d'un coup.
+
+Chaque nouvelle commande sort ensuite toute seule, une fois.
+
+À savoir :
+
+- « Activer le son » n'est pas mémorisé : clique dessus à nouveau après chaque démarrage de Chrome.
+- Chrome ralentit les minuteurs des fenêtres cachées ou réduites, et peut endormir les onglets inactifs. Laisse la fenêtre admin ouverte et au premier plan, avec cet onglet seul.
+- Pour limiter ce ralentissement, tu peux ajouter ces options au raccourci : `--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding`.
+- « Impression en pause » (en rouge) veut dire que le poste n'arrive pas à joindre le site : session expirée (reconnecte-toi), pas de connexion, ou serveur injoignable. L'impression reprend toute seule dès la prochaine vérification réussie.
+- Derrière un proxy inverse (VPS), le proxy ne doit pas ajouter son propre `X-Frame-Options` ou `frame-ancestors`. Sinon la cuisine ne peut pas charger les tickets.
 
 Un ticket raté se ressort avec le lien « Imprimer » de la liste des commandes.
 
@@ -179,4 +189,18 @@ Le site est prévu pour Vercel, avec une base PostgreSQL hébergée (Neon, Supab
 3. Dans le tableau de bord Stripe, crée un webhook vers `https://<domaine>/api/stripe/webhook` avec les événements `payment_intent.succeeded` et `payment_intent.canceled`, puis copie son secret dans `STRIPE_WEBHOOK_SECRET`.
    Pour Apple Pay et Google Pay : active-les dans Stripe (Paramètres > Moyens de paiement), puis enregistre le domaine du site (Paramètres > Domaines de paiement). Les boutons n'apparaissent qu'ensuite, et seulement sur les appareils qui les proposent.
 4. Pour envoyer de vrais e-mails, ajoute `RESEND_API_KEY` et un `EMAIL_FROM` dont le domaine est vérifié chez Resend.
-5. Complète les mentions légales et les CGV : les passages à remplir sont marqués « À compléter ».
+5. À chaque nouvelle version, avant de la servir : applique les migrations, puis réinstalle les dépendances (cela régénère le client Prisma) et reconstruis le site. Sinon le serveur peut échouer avec « Unknown argument printedAt ».
+
+   ```bash
+   npx prisma migrate deploy
+   ```
+
+   ```bash
+   npm ci
+   ```
+
+   ```bash
+   npm run build
+   ```
+
+6. Complète les mentions légales et les CGV : les passages à remplir sont marqués « À compléter ».
