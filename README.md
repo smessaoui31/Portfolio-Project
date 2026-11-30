@@ -226,4 +226,5 @@ Le site est prévu pour Vercel, avec une base PostgreSQL hébergée (Neon, Supab
    ```
 
 6. Complète les mentions légales et les CGV : les passages à remplir sont marqués « À compléter ».
-7. Adresse IP des clients : les limites de commandes et de connexion lisent `x-real-ip` puis `x-forwarded-for` (`IP_HEADERS` dans `src/lib/client-ip.ts`). Vercel remplit ces en-têtes lui-même, ils sont donc fiables. Chez un autre hébergeur, mets en premier l'en-tête que remplit ton proxy de confiance, sinon un client pourrait choisir son adresse.
+7. Avant le premier service qui suit la mise en ligne, chaque compte admin se connecte et configure sa double authentification (page « Sécurité »). Sans elle, l'admin et l'écran de la cuisine restent fermés. Un écran déjà ouvert repart vers la connexion dès son prochain rafraîchissement, au lieu de rester muet.
+8. Adresse IP des clients : les limites de commandes et de connexion lisent `x-real-ip` puis `x-forwarded-for` (`IP_HEADERS` dans `src/lib/client-ip.ts`). Vercel remplit ces en-têtes lui-même, ils sont donc fiables. Chez un autre hébergeur, mets en premier l'en-tête que remplit ton proxy de confiance, sinon un client pourrait choisir son adresse.

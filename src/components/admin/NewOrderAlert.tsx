@@ -27,6 +27,9 @@ export function NewOrderAlert() {
   useEffect(() => {
     const id = setInterval(async () => {
       const res = await fetch(`/api/admin/orders/latest?since=${encodeURIComponent(since.current)}`, { cache: "no-store" });
+      // Access lost (signed out, second factor reset): reload the page so the admin guard sends the
+      // screen to sign-in or setup, instead of staying silent during service.
+      if (res.status === 404) return router.refresh();
       if (!res.ok) return;
       const { count, newest } = (await res.json()) as { count: number; newest: string | null };
       if (count > 0 && newest) {

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { makeAdmin, signIn, totp } from "./helpers";
+import { makeAdmin, resetTwoFactor, signIn, totp } from "./helpers";
 
 const PASSWORD = "motdepasse-admin";
 
@@ -97,4 +97,15 @@ test("turning the second factor on signs the account out of its other devices", 
   await other.goto("/compte");
   await expect(other).toHaveURL(/\/compte\/connexion/);
   await other.close();
+});
+
+test("the kitchen screen leaves the admin when the account loses access", async ({ page }) => {
+  await page.clock.install();
+  const { email } = await setUpNewAdmin(page);
+  await page.goto("/admin/commandes");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
+  resetTwoFactor(email); // also signs the account out everywhere
+  await page.clock.fastForward(16_000); // the next poll for new orders
+  await expect(page.getByText("This page could not be found.")).toBeVisible();
 });

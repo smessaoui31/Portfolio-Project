@@ -91,3 +91,11 @@ export function makeAdmin(email: string, password: string) {
 export function totp(base32Secret: string): Promise<string> {
   return createOTP(base32.decode(base32Secret.toUpperCase())).totp();
 }
+
+/** Runs the recovery script on an account of the end-to-end database, as the server admin would. */
+export function resetTwoFactor(email: string) {
+  execSync(`npx tsx --tsconfig tsconfig.json scripts/reset-2fa.ts ${email} --yes`, {
+    stdio: ["ignore", "ignore", "inherit"],
+    env: { ...process.env, ...testEnv },
+  });
+}
