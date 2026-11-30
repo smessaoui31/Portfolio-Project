@@ -11,7 +11,12 @@ const MESSAGES: Record<string, string> = {
   INVALID_CODE: "Code incorrect.",
   INVALID_BACKUP_CODE: "Code de secours incorrect.",
   ACCOUNT_TEMPORARILY_LOCKED: "Trop d'essais. Réessaie dans quelques minutes.",
+  TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE: "Le code a expiré. Reconnecte-toi.",
+  INVALID_TWO_FACTOR_COOKIE: "Le code a expiré. Reconnecte-toi.",
 };
+
+/** The code step is over (too many wrong codes, or more than 10 minutes): sign in again. */
+export const EXPIRED_CODE_STEP = new Set(["TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE", "INVALID_TWO_FACTOR_COOKIE"]);
 
 /** French message for a Better Auth client error. */
 export function authErrorMessage(error: { code?: string; status?: number } | null | undefined): string {

@@ -109,3 +109,22 @@ test("the kitchen screen leaves the admin when the account loses access", async 
   await page.clock.fastForward(16_000); // the next poll for new orders
   await expect(page.getByText("This page could not be found.")).toBeVisible();
 });
+
+test("the code step can go back, and starts over after too many wrong codes", async ({ page }) => {
+  const { email } = await setUpNewAdmin(page);
+  await signOut(page);
+  await enterPassword(page, email);
+  await page.getByRole("button", { name: "Retour" }).click();
+  await expect(page.getByRole("button", { name: "Se connecter" })).toBeVisible();
+
+  await enterPassword(page, email);
+  for (let i = 0; i < 6; i++) {
+    await page.getByLabel("Code à 6 chiffres").fill("000000");
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes("/api/auth/two-factor/verify-totp")),
+      page.getByRole("button", { name: "Valider" }).click(),
+    ]);
+  }
+  await expect(page.getByText("Le code a expiré. Reconnecte-toi.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Se connecter" })).toBeVisible();
+});

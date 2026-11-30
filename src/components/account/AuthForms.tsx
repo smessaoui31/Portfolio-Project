@@ -9,7 +9,7 @@ import { authClient } from "@/lib/auth-client";
 import { safeNext } from "@/lib/redirect";
 import { useCart } from "@/components/cart/cart-store";
 import { CART_OWNER_KEY } from "@/components/cart/CartSync";
-import { authErrorMessage } from "./auth-errors";
+import { authErrorMessage, EXPIRED_CODE_STEP } from "./auth-errors";
 import { readReferralCode } from "@/lib/device-storage";
 
 function FormShell({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
@@ -55,7 +55,17 @@ export function SignInForm({ next }: { next: string | null }) {
     done();
   }
 
-  if (step === "code") return <TwoFactorStep onDone={done} />;
+  if (step === "code")
+    return (
+      <TwoFactorStep
+        onDone={done}
+        onRestart={(message) => {
+          setStep("password");
+          setPassword("");
+          setError(message);
+        }}
+      />
+    );
 
   return (
     <FormShell title="Connexion" intro="Retrouve ta carte de fidélité et tes commandes.">
@@ -81,8 +91,11 @@ export function SignInForm({ next }: { next: string | null }) {
   );
 }
 
-/** Second step of the sign-in: the authenticator app code, or a backup code. */
-function TwoFactorStep({ onDone }: { onDone: () => void }) {
+/**
+ * Second step of the sign-in: the authenticator app code, or a backup code.
+ * `onRestart` goes back to the password step, with a message or none.
+ */
+function TwoFactorStep({ onDone, onRestart }: { onDone: () => void; onRestart: (message: string | null) => void }) {
   const [backup, setBackup] = useState(false);
   const [code, setCode] = useState("");
   const [trust, setTrust] = useState(false);
@@ -98,6 +111,7 @@ function TwoFactorStep({ onDone }: { onDone: () => void }) {
       ? await authClient.twoFactor.verifyBackupCode({ code: value, trustDevice: trust })
       : await authClient.twoFactor.verifyTotp({ code: value.replace(/\s+/g, ""), trustDevice: trust });
     setBusy(false);
+    if (authError && authError.code && EXPIRED_CODE_STEP.has(authError.code)) return onRestart(authErrorMessage(authError));
     if (authError) return setError(authErrorMessage(authError));
     onDone();
   }
@@ -134,7 +148,10 @@ function TwoFactorStep({ onDone }: { onDone: () => void }) {
           {busy ? "Vérification…" : "Valider"}
         </Button>
       </form>
-      <div className="mt-6 text-sm text-muted-2">
+      <div className="mt-6 flex flex-wrap justify-between gap-3 text-sm text-muted-2">
+        <button type="button" onClick={() => onRestart(null)} className="underline-offset-4 hover:text-fg hover:underline">
+          Retour
+        </button>
         <button type="button" onClick={toggle} className="underline-offset-4 hover:text-fg hover:underline">
           {backup ? "Utiliser le code de l'application" : "Utiliser un code de secours"}
         </button>
