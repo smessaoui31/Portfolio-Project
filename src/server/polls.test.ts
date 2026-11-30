@@ -54,10 +54,11 @@ test("a second vote is refused, and votes after closing too", async () => {
   expect(await castVote(u.id, "nope", NOW)).toEqual({ ok: false, error: "NOT_FOUND" });
 });
 
-test("an account whose e-mail is not verified cannot vote", async () => {
+test("an unverified account cannot vote", async () => {
   const { candidates } = await openPoll();
-  const unverified = await makeUser({ emailVerified: false });
-  expect(await castVote(unverified.id, candidates[0].id, NOW)).toEqual({ ok: false, error: "VERIFY_EMAIL" });
+  const u = await makeUser({ emailVerified: false });
+  expect(await castVote(u.id, candidates[0].id, NOW)).toEqual({ ok: false, error: "NOT_VERIFIED" });
+  expect(await castVote("no-such-user", candidates[0].id, NOW)).toEqual({ ok: false, error: "NOT_VERIFIED" });
   expect(await prisma.pollVote.count()).toBe(0);
 });
 

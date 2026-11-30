@@ -10,10 +10,10 @@ import type { PollView } from "@/server/polls";
 
 const ERRORS = {
   SIGN_IN: "Connecte-toi pour voter.",
+  NOT_VERIFIED: "Confirme ton adresse e-mail pour voter.",
   NOT_FOUND: "Ce vote n'existe plus.",
   CLOSED: "Le vote est terminé.",
   ALREADY_VOTED: "Tu as déjà voté.",
-  VERIFY_EMAIL: "Confirme d'abord ton adresse e-mail avec le lien reçu à l'inscription, puis vote.",
 } as const;
 
 /** Vote for the next pizza of the moment; results appear once you voted, or when the vote ends. */
@@ -21,6 +21,7 @@ export function PollCard({ initial, signedIn }: { initial: PollView; signedIn: b
   const [view, setView] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [unverified, setUnverified] = useState(false);
   const canVote = signedIn && !view.closed && !view.myCandidateId;
 
   async function vote(candidateId: string) {
@@ -29,7 +30,10 @@ export function PollCard({ initial, signedIn }: { initial: PollView; signedIn: b
     haptic([10, 30, 12]);
     const result = await voteAction(candidateId);
     setBusy(false);
-    if (!result.ok) return setError(ERRORS[result.error]);
+    if (!result.ok) {
+      setUnverified(result.error === "NOT_VERIFIED");
+      return setError(ERRORS[result.error]);
+    }
     if (result.view) setView(result.view);
   }
 
@@ -82,7 +86,19 @@ export function PollCard({ initial, signedIn }: { initial: PollView; signedIn: b
           );
         })}
       </ul>
-      {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
+      {error ? (
+        <p className="mt-3 text-sm text-danger">
+          {error}
+          {unverified ? (
+            <>
+              {" "}
+              <Link href="/compte" className="font-semibold text-fg underline-offset-4 hover:underline">
+                Renvoyer l&apos;e-mail de confirmation
+              </Link>
+            </>
+          ) : null}
+        </p>
+      ) : null}
       {!signedIn && !view.closed ? (
         <p className="mt-4 text-sm text-muted-2">
           <Link href="/compte/connexion" className="font-semibold text-fg underline-offset-4 hover:underline">
