@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { advanceOrderAction } from "@/app/actions/admin-orders";
 import { Button } from "@/components/ui/Button";
-import { actionLabel, nextStatuses } from "@/domain/order-status";
+import { actionLabel, cancelConfirmText, nextStatuses } from "@/domain/order-status";
 import type { FulfillmentMode, OrderStatus } from "@/domain/types";
 
 export function StatusActions({
@@ -25,10 +25,7 @@ export function StatusActions({
   if (options.length === 0) return <p className="text-sm text-muted">Commande terminée.</p>;
 
   async function apply(to: OrderStatus) {
-    const cancelText = paidOnline
-      ? "Annuler cette commande ? Elle a été payée en ligne : pense à la rembourser depuis Stripe (elle sera marquée « À rembourser »)."
-      : "Annuler cette commande ? Le stock et la pizza offerte seront rendus.";
-    if (to === "CANCELLED" && !window.confirm(cancelText)) return;
+    if (to === "CANCELLED" && !window.confirm(cancelConfirmText(paidOnline))) return;
     setBusy(true);
     const result = await advanceOrderAction(orderId, to);
     setBusy(false);

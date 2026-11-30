@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { BarChart } from "@/components/admin/BarChart";
+import { ServiceBoard } from "@/components/admin/ServiceBoard";
 import { Card, Kpi, PageTitle } from "@/components/admin/ui";
 import { STATUS_LABELS } from "@/domain/order-status";
 import { RATING_LABELS, type RatingScore } from "@/domain/ratings";
 import type { OrderStatus } from "@/domain/types";
 import { now } from "@/lib/clock";
 import { formatEuros } from "@/lib/money";
-import { countRefundsToDo } from "@/server/admin/orders";
+import { parisDateKey } from "@/lib/time";
+import { countRefundsToDo, listServiceBoard } from "@/server/admin/orders";
 import { getDashboardStats, getRecentRatings, getRetentionStats } from "@/server/admin/stats";
 import { expireStalePendingOrders } from "@/server/lifecycle";
 import { requireAdmin } from "@/lib/session";
@@ -19,7 +21,8 @@ export default async function AdminDashboard() {
   await connection();
   await expireStalePendingOrders(now());
   const at = now();
-  const [stats, refunds, retention, ratings] = await Promise.all([
+  const [board, stats, refunds, retention, ratings] = await Promise.all([
+    listServiceBoard(parisDateKey(at)),
     getDashboardStats(at),
     countRefundsToDo(),
     getRetentionStats(at),
@@ -32,6 +35,7 @@ export default async function AdminDashboard() {
           Commandes du jour
         </Link>
       </PageTitle>
+      <ServiceBoard orders={board} now={at.toISOString()} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi label="Commandes du jour" value={String(stats.todayCount)} />
         <Kpi label="Chiffre du jour" value={formatEuros(stats.todayRevenueCents)} hint="Commandes terminées" />

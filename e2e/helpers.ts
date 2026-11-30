@@ -1,4 +1,4 @@
-import { execSync } from "node:child_process";
+import { execFileSync, execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { base32 } from "@better-auth/utils/base32";
 import { createOTP } from "@better-auth/utils/otp";
@@ -95,6 +95,14 @@ export function totp(base32Secret: string): Promise<string> {
 /** Runs the recovery script on an account of the end-to-end database, as the server admin would. */
 export function resetTwoFactor(email: string) {
   execSync(`npx tsx --tsconfig tsconfig.json scripts/reset-2fa.ts ${email} --yes`, {
+    stdio: ["ignore", "ignore", "inherit"],
+    env: { ...process.env, ...testEnv },
+  });
+}
+
+/** A delivery order paid online, waiting in "À préparer" at 19:45 on the end-to-end day. */
+export function makeDeliveryOrder(firstName: string, line2?: string) {
+  execFileSync("npx", ["tsx", "--tsconfig", "tsconfig.json", "e2e/make-delivery-order.ts", firstName, ...(line2 ? [line2] : [])], {
     stdio: ["ignore", "ignore", "inherit"],
     env: { ...process.env, ...testEnv },
   });

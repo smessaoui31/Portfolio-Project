@@ -152,10 +152,10 @@ Sans clés Stripe, seule la vente à emporter payée au retrait est proposée.
 Un seul ordinateur imprime les tickets, celui de la cuisine.
 
 1. Branche l'imprimante réseau et définis-la comme imprimante par défaut de l'ordinateur.
-2. Crée un raccourci Chrome avec `--kiosk-printing`, ouvert sur la liste des commandes. Utilise un profil Chrome dédié avec `--user-data-dir` : si Chrome est déjà ouvert avec le même profil, `--kiosk-printing` est ignoré. Exemple sous Windows :
+2. Crée un raccourci Chrome avec `--kiosk-printing`, ouvert sur l'accueil de l'admin : c'est le tableau de service, une colonne par étape (à préparer, au four, prêtes, en livraison) avec le bouton de l'étape suivante sur chaque commande. Utilise un profil Chrome dédié avec `--user-data-dir` : si Chrome est déjà ouvert avec le même profil, `--kiosk-printing` est ignoré. Exemple sous Windows :
 
    ```text
-   "C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk-printing --user-data-dir="C:\ofrero-cuisine" https://<domaine>/admin/commandes
+   "C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk-printing --user-data-dir="C:\ofrero-cuisine" https://<domaine>/admin
    ```
 
 3. Connecte-toi en admin dans cette fenêtre, puis allume « Impression auto » et « Activer le son ». Fais-le sur ce poste seulement : le bouton « Impression auto » n'apparaît pas sur téléphone, et un message te demande de confirmer que c'est bien l'ordinateur de la cuisine.
