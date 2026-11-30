@@ -1,0 +1,81 @@
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+import { makeAdmin, signIn, totp } from "./helpers";
+
+const PASSWORD = "motdepasse-admin";
+
+/** A fresh admin goes through the security page; returns what the authenticator app and the paper hold. */
+async function setUpNewAdmin(page: Page) {
+  const email = `admin-${Date.now()}@exemple.fr`;
+  makeAdmin(email, PASSWORD);
+  await signIn(page, email, PASSWORD);
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\/compte\/securite$/);
+
+  await page.getByLabel("Mot de passe").fill(PASSWORD);
+  await page.getByRole("button", { name: "Continuer" }).click();
+  const secret = (await page.getByLabel("Clé de configuration").textContent())!.replace(/\s+/g, "");
+  const backupCodes = await page.getByRole("list", { name: "Codes de secours" }).getByRole("listitem").allTextContents();
+  expect(backupCodes).toHaveLength(10);
+  await page.getByLabel("Code à 6 chiffres").fill(await totp(secret));
+  await page.getByRole("button", { name: "Activer" }).click();
+  await expect(page.getByText("Double authentification activée")).toBeVisible();
+  return { email, secret, backupCodes };
+}
+
+async function signOut(page: Page) {
+  await page.goto("/compte");
+  await page.getByRole("button", { name: "Se déconnecter" }).click();
+  await expect(page).toHaveURL(/\/$/);
+}
+
+/** Password step only: the code step is left to the test. */
+async function enterPassword(page: Page, email: string) {
+  await page.goto("/compte/connexion");
+  await page.getByLabel("E-mail").fill(email);
+  await page.getByLabel("Mot de passe").fill(PASSWORD);
+  await page.getByRole("button", { name: "Se connecter" }).click();
+}
+
+test("a new admin must set up the second factor, then signs in with a code", async ({ page }) => {
+  const { email, secret } = await setUpNewAdmin(page);
+  await page.goto("/admin/commandes");
+  await expect(page).toHaveURL(/\/admin\/commandes$/);
+
+  await signOut(page);
+  await enterPassword(page, email);
+  await page.getByLabel("Code à 6 chiffres").fill("000000");
+  await page.getByRole("button", { name: "Valider" }).click();
+  await expect(page.getByText("Code incorrect.")).toBeVisible();
+  await page.getByLabel("Code à 6 chiffres").fill(await totp(secret));
+  await page.getByRole("button", { name: "Valider" }).click();
+  await expect(page).toHaveURL(/\/compte$/);
+});
+
+test("a trusted device is not asked for the code again", async ({ page }) => {
+  const { email, secret } = await setUpNewAdmin(page);
+  await signOut(page);
+  await enterPassword(page, email);
+  await page.getByLabel("Code à 6 chiffres").fill(await totp(secret));
+  await page.getByLabel("Faire confiance à cet appareil pendant 30 jours").check();
+  await page.getByRole("button", { name: "Valider" }).click();
+  await expect(page).toHaveURL(/\/compte$/);
+
+  await signOut(page);
+  await enterPassword(page, email);
+  await expect(page).toHaveURL(/\/compte$/);
+  await expect(page.getByLabel("Code à 6 chiffres")).toHaveCount(0);
+});
+
+test("a backup code works once", async ({ page }) => {
+  const { email, backupCodes } = await setUpNewAdmin(page);
+  for (const expected of ["works", "used"] as const) {
+    await signOut(page);
+    await enterPassword(page, email);
+    await page.getByRole("button", { name: "Utiliser un code de secours" }).click();
+    await page.getByLabel("Code de secours").fill(backupCodes[0]);
+    await page.getByRole("button", { name: "Valider" }).click();
+    if (expected === "works") await expect(page).toHaveURL(/\/compte$/);
+    else await expect(page.getByText("Code de secours incorrect.")).toBeVisible();
+  }
+});

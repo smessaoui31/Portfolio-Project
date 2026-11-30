@@ -8,6 +8,9 @@ const MESSAGES: Record<string, string> = {
   PASSWORD_TOO_LONG: "Le mot de passe est trop long.",
   INVALID_TOKEN: "Ce lien n'est plus valide. Demande un nouveau lien.",
   TOO_MANY_REQUESTS: "Trop de tentatives. Réessaie dans un instant.",
+  INVALID_CODE: "Code incorrect.",
+  INVALID_BACKUP_CODE: "Code de secours incorrect.",
+  ACCOUNT_TEMPORARILY_LOCKED: "Trop d'essais. Réessaie dans quelques minutes.",
 };
 
 /** French message for a Better Auth client error. */

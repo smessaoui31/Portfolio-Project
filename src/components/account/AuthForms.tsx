@@ -36,17 +36,26 @@ export function SignInForm({ next }: { next: string | null }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Accounts with a second factor (admins) get a code step after the password. */
+  const [step, setStep] = useState<"password" | "code">("password");
+
+  function done() {
+    router.push(safeNext(next));
+    router.refresh();
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const { error: authError } = await authClient.signIn.email({ email, password });
+    const { data, error: authError } = await authClient.signIn.email({ email, password });
     setBusy(false);
     if (authError) return setError(authErrorMessage(authError));
-    router.push(safeNext(next));
-    router.refresh();
+    if (data && "twoFactorRedirect" in data && data.twoFactorRedirect) return setStep("code");
+    done();
   }
+
+  if (step === "code") return <TwoFactorStep onDone={done} />;
 
   return (
     <FormShell title="Connexion" intro="Retrouve ta carte de fidélité et tes commandes.">
@@ -67,6 +76,68 @@ export function SignInForm({ next }: { next: string | null }) {
         <Link href="/compte/inscription" className="font-semibold text-fg underline-offset-4 hover:underline">
           Créer un compte
         </Link>
+      </div>
+    </FormShell>
+  );
+}
+
+/** Second step of the sign-in: the authenticator app code, or a backup code. */
+function TwoFactorStep({ onDone }: { onDone: () => void }) {
+  const [backup, setBackup] = useState(false);
+  const [code, setCode] = useState("");
+  const [trust, setTrust] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    const value = code.trim();
+    const { error: authError } = backup
+      ? await authClient.twoFactor.verifyBackupCode({ code: value, trustDevice: trust })
+      : await authClient.twoFactor.verifyTotp({ code: value.replace(/\s+/g, ""), trustDevice: trust });
+    setBusy(false);
+    if (authError) return setError(authErrorMessage(authError));
+    onDone();
+  }
+
+  function toggle() {
+    setBackup(!backup);
+    setCode("");
+    setError(null);
+  }
+
+  return (
+    <FormShell
+      title="Connexion"
+      intro={backup ? "Saisis un de tes codes de secours. Chacun ne sert qu'une fois." : "Ouvre ton application d'authentification et saisis le code affiché."}
+    >
+      <form onSubmit={submit} className="space-y-4">
+        {backup ? (
+          <Field label="Code de secours">
+            {(p) => <Input {...p} autoComplete="off" autoCapitalize="none" spellCheck={false} value={code} onChange={(e) => setCode(e.target.value)} required />}
+          </Field>
+        ) : (
+          <Field label="Code à 6 chiffres">
+            {(p) => (
+              <Input {...p} inputMode="numeric" autoComplete="one-time-code" maxLength={7} value={code} onChange={(e) => setCode(e.target.value)} required />
+            )}
+          </Field>
+        )}
+        <label className="flex items-center gap-3 text-sm text-muted-2">
+          <input type="checkbox" className="size-4 accent-ember" checked={trust} onChange={(e) => setTrust(e.target.checked)} />
+          Faire confiance à cet appareil pendant 30 jours
+        </label>
+        <ErrorText message={error} />
+        <Button type="submit" size="lg" className="w-full" disabled={busy}>
+          {busy ? "Vérification…" : "Valider"}
+        </Button>
+      </form>
+      <div className="mt-6 text-sm text-muted-2">
+        <button type="button" onClick={toggle} className="underline-offset-4 hover:text-fg hover:underline">
+          {backup ? "Utiliser le code de l'application" : "Utiliser un code de secours"}
+        </button>
       </div>
     </FormShell>
   );

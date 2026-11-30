@@ -1,9 +1,14 @@
 import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { base32 } from "@better-auth/utils/base32";
+import { createOTP } from "@better-auth/utils/otp";
 import { expect, type Page } from "@playwright/test";
 import { config } from "dotenv";
 
 export const testEnv = config({ path: ".env.test", processEnv: {}, quiet: true }).parsed ?? {};
+
+/** Second factor secret of the seeded admin, written by the global setup (e2e/admin-2fa.ts). */
+export const ADMIN_TOTP_FILE = "test-results/admin-totp.txt";
 
 /** Last link e-mailed to an address (from the end-to-end outbox). */
 export function lastEmailLink(to: string, subjectPart: string): string {
@@ -53,11 +58,16 @@ export async function checkoutPickupAtCounter(page: Page, customer: { firstName:
   await expect(page).toHaveURL(/\/suivi\/[\w-]+\?nouvelle=1/);
 }
 
+/** Signs in; for the seeded admin, also gives the code of its authenticator app. */
 export async function signIn(page: Page, email: string, password: string) {
   await page.goto("/compte/connexion");
   await page.getByLabel("E-mail").fill(email);
   await page.getByLabel("Mot de passe").fill(password);
   await page.getByRole("button", { name: "Se connecter" }).click();
+  if (email === testEnv.ADMIN_EMAIL) {
+    await page.getByLabel("Code à 6 chiffres").fill(await totp(readFileSync(ADMIN_TOTP_FILE, "utf8").trim()));
+    await page.getByRole("button", { name: "Valider" }).click();
+  }
   await expect(page).toHaveURL(/\/compte$/);
 }
 
@@ -67,4 +77,17 @@ export function grantStamps(email: string, stamps: number) {
     stdio: ["ignore", "ignore", "inherit"],
     env: { ...process.env, ...testEnv },
   });
+}
+
+/** Creates a verified admin without a second factor in the end-to-end database. */
+export function makeAdmin(email: string, password: string) {
+  execSync(`npx tsx --tsconfig tsconfig.json e2e/make-admin.ts ${email} ${password}`, {
+    stdio: ["ignore", "ignore", "inherit"],
+    env: { ...process.env, ...testEnv },
+  });
+}
+
+/** Current code of an authenticator app holding this Base32 secret. */
+export function totp(base32Secret: string): Promise<string> {
+  return createOTP(base32.decode(base32Secret.toUpperCase())).totp();
 }
