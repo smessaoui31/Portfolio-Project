@@ -164,7 +164,8 @@ Dans `src/lib/auth.ts` :
 **Garde.**
 - `requireAdmin()` exige toujours le rôle `ADMIN`. Si `twoFactorEnabled` est faux, elle redirige vers `/compte/securite`.
 - La route `/api/admin/orders/latest` renvoie 404 dans ce cas.
-- Une session ne peut exister pour un compte à deux facteurs qu'après le code, ou sur un appareil de confiance : il n'y a rien d'autre à vérifier par session.
+- Une nouvelle session d'un compte à deux facteurs n'existe qu'après le code, ou sur un appareil de confiance. Les sessions ouvertes avant l'activation, elles, n'ont jamais donné de code : la page de configuration déconnecte donc tous les autres appareils juste après l'activation (`revokeOtherSessions`). Ensuite, l'indicateur du compte suffit à la garde.
+- Correction après relecture : la première version affirmait qu'il n'y avait rien à vérifier par session, ce qui laissait les sessions d'avant l'activation entrer dans l'admin sans code.
 
 **Page `/compte/securite`.**
 - Elle appelle `requireUser()`. Un compte non admin reçoit une 404 : la page est réservée aux admins pour l'instant.

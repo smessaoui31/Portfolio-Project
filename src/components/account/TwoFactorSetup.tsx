@@ -41,9 +41,15 @@ export function TwoFactorSetup({ enabled }: { enabled: boolean }) {
     setBusy(true);
     setError(null);
     const { error: authError } = await authClient.twoFactor.verifyTotp({ code: code.replace(/\s+/g, "") });
+    if (authError) {
+      setBusy(false);
+      return setError(authErrorMessage(authError));
+    }
+    // Sessions opened before this point never gave a code: sign the other devices out.
+    const { error: revokeError } = await authClient.revokeOtherSessions();
     setBusy(false);
-    if (authError) return setError(authErrorMessage(authError));
     setActivated(true);
+    if (revokeError) setError("Les autres appareils n'ont pas pu être déconnectés. Déconnecte-toi puis reconnecte-toi sur chacun d'eux.");
     router.refresh();
   }
 
@@ -54,6 +60,11 @@ export function TwoFactorSetup({ enabled }: { enabled: boolean }) {
       {activated ? (
         <div className="mt-8 space-y-4">
           <p className="rounded-xl border border-line bg-surface/60 p-4 font-semibold">Double authentification activée</p>
+          {error ? (
+            <p role="alert" className="rounded-xl border border-danger/40 bg-danger/10 p-3 text-sm text-danger">
+              {error}
+            </p>
+          ) : null}
           <p className="text-sm text-muted-2">
             Chaque connexion à ce compte demandera le code de ton application. Si tu perds ton téléphone, utilise un code de secours. Si tu
             les as perdus aussi, demande à la personne qui gère le serveur de lancer <code>npm run admin:reset-2fa</code>.

@@ -4,10 +4,15 @@ import { makeAdmin, signIn, totp } from "./helpers";
 
 const PASSWORD = "motdepasse-admin";
 
-/** A fresh admin goes through the security page; returns what the authenticator app and the paper hold. */
-async function setUpNewAdmin(page: Page) {
+/** A verified admin account without a second factor. */
+function newAdmin(): string {
   const email = `admin-${Date.now()}@exemple.fr`;
   makeAdmin(email, PASSWORD);
+  return email;
+}
+
+/** A fresh admin goes through the security page; returns what the authenticator app and the paper hold. */
+async function setUpNewAdmin(page: Page, email = newAdmin()) {
   await signIn(page, email, PASSWORD);
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/compte\/securite$/);
@@ -78,4 +83,18 @@ test("a backup code works once", async ({ page }) => {
     if (expected === "works") await expect(page).toHaveURL(/\/compte$/);
     else await expect(page.getByText("Code de secours incorrect.")).toBeVisible();
   }
+});
+
+test("turning the second factor on signs the account out of its other devices", async ({ page, browser }) => {
+  const email = newAdmin();
+  const other = await browser.newPage();
+  await signIn(other, email, PASSWORD);
+
+  await setUpNewAdmin(page, email);
+  await page.goto("/admin/commandes");
+  await expect(page).toHaveURL(/\/admin\/commandes$/);
+
+  await other.goto("/compte");
+  await expect(other).toHaveURL(/\/compte\/connexion/);
+  await other.close();
 });
