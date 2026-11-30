@@ -1,8 +1,8 @@
 import { beforeEach, expect, test } from "vitest";
 import { prisma } from "@/lib/db";
 import { resetDb } from "../test/db";
-import { makeOrder } from "../test/fixtures";
-import { countNewOrders, countRefundsToDo, getAdminOrder, listOrders } from "./orders";
+import { makeOrder, makeSupplement } from "../test/fixtures";
+import { countNewOrders, countRefundsToDo, getAdminOrder, listOrders, listServiceBoard } from "./orders";
 import { getDashboardStats } from "./stats";
 
 const NOW = new Date("2026-11-19T19:00:00Z"); // Thursday 20:00 Paris
@@ -78,4 +78,32 @@ test("listOrders tells whether the ticket was printed", async () => {
   const rows = await listOrders({ date: "2026-11-19" });
   expect(rows.find((r) => r.id === printed.id)?.printedAt).toEqual(NOW);
   expect(rows.find((r) => r.id === waiting.id)?.printedAt).toBeNull();
+});
+
+test("the service board keeps today's orders that need the kitchen", async () => {
+  const at = (iso: string) => new Date(iso);
+  const received = await makeOrder({ status: "RECEIVED", slotAt: at("2026-11-19T18:30:00Z") }); // 19:30 Paris
+  const inOven = await makeOrder({ status: "IN_OVEN", slotAt: at("2026-11-19T18:00:00Z") }); // 19:00 Paris
+  for (const status of ["PENDING_PAYMENT", "COMPLETED", "CANCELLED"] as const) await makeOrder({ status, slotAt: at("2026-11-19T18:15:00Z") });
+  await makeOrder({ status: "RECEIVED", slotAt: at("2026-11-20T18:30:00Z") });
+  expect((await listServiceBoard("2026-11-19")).map((o) => o.id)).toEqual([inOven.id, received.id]);
+});
+
+test("board cards carry the items and the delivery address", async () => {
+  const delivery = await makeOrder({ status: "RECEIVED", mode: "DELIVERY", paymentMethod: "ONLINE", slotAt: new Date("2026-11-19T18:45:00Z") });
+  await prisma.order.update({
+    where: { id: delivery.id },
+    data: { addressLine1: "12 rue des Lois", addressLine2: null, postalCode: "31000", city: "Toulouse" },
+  });
+  const item = await prisma.orderItem.findFirstOrThrow({ where: { orderId: delivery.id } });
+  await prisma.orderItemChoice.create({ data: { orderItemId: item.id, label: "Taille", name: "Large 33 cm", unitPriceCents: 200 } });
+  const egg = await makeSupplement({ name: "Œuf" });
+  await prisma.orderItemSupplement.create({ data: { orderItemId: item.id, supplementId: egg.id, name: "Œuf", unitPriceCents: 100 } });
+  const pickup = await makeOrder({ status: "IN_OVEN", slotAt: new Date("2026-11-19T18:00:00Z") });
+
+  const board = await listServiceBoard("2026-11-19");
+  const card = board.find((o) => o.id === delivery.id)!;
+  expect(card.items[0]).toEqual({ quantity: 1, name: item.name, cooking: "NORMAL", choices: ["Large 33 cm"], supplements: ["Œuf"] });
+  expect(card.address).toEqual({ line1: "12 rue des Lois", line2: null, postalCode: "31000", city: "Toulouse" });
+  expect(board.find((o) => o.id === pickup.id)!.address).toBeNull();
 });

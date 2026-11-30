@@ -1,3 +1,4 @@
+import type { BoardOrder } from "@/domain/service-board";
 import type { FulfillmentMode, OrderStatus, PaymentMethod } from "@/domain/types";
 import { prisma } from "@/lib/db";
 import { addDaysToKey, atParisTime } from "@/lib/time";
@@ -51,6 +52,46 @@ export async function listOrders(filter: {
     itemsCount: o.items.reduce((sum, i) => sum + i.quantity, 0),
     needsRefund: refundPending(o.logs),
     printedAt: o.printedAt,
+  }));
+}
+
+/** Orders of a Paris day that still need the kitchen or the driver, with what the cards show. */
+export async function listServiceBoard(date: string): Promise<BoardOrder[]> {
+  const orders = await prisma.order.findMany({
+    where: {
+      slotAt: { gte: atParisTime(date, "00:00"), lt: atParisTime(addDaysToKey(date, 1), "00:00") },
+      status: { in: ACTIVE },
+    },
+    orderBy: [{ slotAt: "asc" }, { number: "asc" }],
+    include: {
+      items: {
+        orderBy: { id: "asc" },
+        include: { choices: { orderBy: { id: "asc" } }, supplements: { orderBy: { id: "asc" } } },
+      },
+    },
+  });
+  return orders.map((o) => ({
+    id: o.id,
+    number: o.number,
+    slotAt: o.slotAt,
+    mode: o.mode,
+    status: o.status,
+    paymentMethod: o.paymentMethod,
+    firstName: o.customerFirstName,
+    phone: o.customerPhone,
+    totalCents: o.totalCents,
+    printedAt: o.printedAt,
+    address:
+      o.mode === "DELIVERY" && o.addressLine1
+        ? { line1: o.addressLine1, line2: o.addressLine2, postalCode: o.postalCode ?? "", city: o.city ?? "" }
+        : null,
+    items: o.items.map((i) => ({
+      quantity: i.quantity,
+      name: i.name,
+      cooking: i.cooking,
+      choices: i.choices.map((c) => c.name),
+      supplements: i.supplements.map((s) => s.name),
+    })),
   }));
 }
 
