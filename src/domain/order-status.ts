@@ -47,3 +47,23 @@ export function trackingSteps(mode: FulfillmentMode): { status: OrderStatus; lab
         { status: "COMPLETED", label: "Livrée" },
       ];
 }
+
+/** Label of the button that moves an order to `to`. */
+export function actionLabel(to: OrderStatus, mode: FulfillmentMode): string {
+  switch (to) {
+    case "IN_OVEN":
+      return "Mettre au four";
+    case "READY":
+      return "Prête";
+    case "OUT_FOR_DELIVERY":
+      return "Partie en livraison";
+    case "COMPLETED":
+      return mode === "PICKUP" ? "Récupérée" : "Livrée";
+    case "NOT_COLLECTED":
+      return "Non récupérée";
+    case "CANCELLED":
+      return "Annuler la commande";
+    default:
+      return to;
+  }
+}

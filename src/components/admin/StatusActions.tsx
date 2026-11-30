@@ -4,27 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { advanceOrderAction } from "@/app/actions/admin-orders";
 import { Button } from "@/components/ui/Button";
-import { nextStatuses } from "@/domain/order-status";
+import { actionLabel, nextStatuses } from "@/domain/order-status";
 import type { FulfillmentMode, OrderStatus } from "@/domain/types";
-
-function actionLabel(to: OrderStatus, mode: FulfillmentMode): string {
-  switch (to) {
-    case "IN_OVEN":
-      return "Mettre au four";
-    case "READY":
-      return "Prête";
-    case "OUT_FOR_DELIVERY":
-      return "Partie en livraison";
-    case "COMPLETED":
-      return mode === "PICKUP" ? "Récupérée" : "Livrée";
-    case "NOT_COLLECTED":
-      return "Non récupérée";
-    case "CANCELLED":
-      return "Annuler la commande";
-    default:
-      return to;
-  }
-}
 
 export function StatusActions({
   orderId,
