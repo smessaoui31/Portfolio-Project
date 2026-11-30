@@ -107,7 +107,7 @@ test("the kitchen screen leaves the admin when the account loses access", async 
 
   resetTwoFactor(email); // also signs the account out everywhere
   await page.clock.fastForward(16_000); // the next poll for new orders
-  await expect(page.getByText("This page could not be found.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "This page could not be found." })).toBeVisible();
 });
 
 test("the code step can go back, and starts over after too many wrong codes", async ({ page }) => {
