@@ -8,7 +8,8 @@ describe("script policy", () => {
     const csp = contentSecurityPolicy("abc", { dev: false });
     expect(csp).toContain("script-src 'self' 'nonce-abc' 'strict-dynamic' https://js.stripe.com https://*.js.stripe.com");
     expect(csp).toContain("connect-src 'self' https://api.stripe.com");
-    expect(csp).toContain("frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com");
+    // 'self': the kitchen station prints each ticket in a hidden iframe of the site.
+    expect(csp).toContain("frame-src 'self' https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com");
     for (const directive of ["frame-ancestors 'none'", "object-src 'none'", "base-uri 'self'", "form-action 'self'"]) {
       expect(csp).toContain(directive);
     }

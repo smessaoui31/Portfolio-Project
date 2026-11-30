@@ -23,7 +23,8 @@ export function contentSecurityPolicy(nonce: string, opts: { dev: boolean; frame
     "img-src 'self' data: blob:",
     "font-src 'self'",
     "connect-src 'self' https://api.stripe.com",
-    `frame-src ${STRIPE_SCRIPTS} https://hooks.stripe.com`,
+    // 'self': the kitchen station prints each ticket in a hidden iframe of the site (KitchenPrinter).
+    `frame-src 'self' ${STRIPE_SCRIPTS} https://hooks.stripe.com`,
     `frame-ancestors ${opts.frameAncestors ?? "'none'"}`,
     "object-src 'none'",
     "base-uri 'self'",

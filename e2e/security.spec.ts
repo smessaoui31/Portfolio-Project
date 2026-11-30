@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { addFromMenu, checkoutPickupAtCounter } from "./helpers";
+import { addFromMenu, checkoutPickupAtCounter, signIn, testEnv } from "./helpers";
 
 test("security headers are sent", async ({ page }) => {
   const home = await page.goto("/");
@@ -31,4 +31,47 @@ test("pages hydrate without script policy violations", async ({ page }) => {
   await expect(page.locator("body")).toBeVisible();
 
   expect(violations).toEqual([]);
+});
+
+test("only the ticket page can be framed, and only by the site itself", async ({ page, browser }) => {
+  await addFromMenu(page, "Margarita");
+  await checkoutPickupAtCounter(page, { firstName: "Iris", email: "iris@exemple.fr" });
+
+  const admin = await browser.newPage();
+  const scriptViolations: string[] = [];
+  admin.on("console", (m) => {
+    const text = m.text();
+    // Refusing to frame the orders list is expected; a refused script is not.
+    if (m.type() === "error" && text.includes("Content Security Policy") && !text.includes("frame-ancestors")) scriptViolations.push(text);
+  });
+  await signIn(admin, testEnv.ADMIN_EMAIL!, testEnv.ADMIN_PASSWORD!);
+  await admin.goto("/admin/commandes");
+  const ticketPath = await admin.getByRole("link", { name: /^Imprimer le ticket/ }).first().getAttribute("href");
+
+  /** Path the frame ended up showing, or "blocked" when the browser refused to frame the page. */
+  const framed = (src: string) =>
+    admin.evaluate(
+      (url) =>
+        new Promise<string>((resolve) => {
+          const frame = document.createElement("iframe");
+          frame.addEventListener("load", () => {
+            let path = "blocked";
+            try {
+              path = frame.contentDocument?.location.pathname ?? "blocked";
+            } catch {
+              // A refused frame shows a browser error page from another origin.
+            }
+            frame.remove();
+            resolve(path);
+          });
+          frame.src = url;
+          document.body.appendChild(frame);
+        }),
+      src,
+    );
+
+  expect(await framed(ticketPath!)).toBe(ticketPath);
+  expect(await framed("/admin/commandes")).toBe("blocked");
+  expect(scriptViolations).toEqual([]);
+  await admin.close();
 });

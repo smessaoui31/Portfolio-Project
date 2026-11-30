@@ -114,7 +114,7 @@ style-src 'self' 'unsafe-inline';
 img-src 'self' data: blob:;
 font-src 'self';
 connect-src 'self' https://api.stripe.com;
-frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com;
+frame-src 'self' https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com;
 frame-ancestors 'none';
 object-src 'none';
 base-uri 'self';
@@ -125,6 +125,10 @@ form-action 'self'
 - Pas de `upgrade-insecure-requests` : HSTS impose déjà le HTTPS, toutes les ressources sont sur le site ou en HTTPS chez Stripe, et la directive casserait les tests sur `http://localhost`.
 - `style-src 'unsafe-inline'` reste nécessaire : Motion et next/font posent des styles en ligne.
 - Le layout racine appelle `await connection()`, pour que toutes les pages, y compris la 404, soient rendues à la demande et reçoivent le nonce.
+- Réconciliation avec le poste d'impression de la cuisine (arrivé sur `main` en parallèle) : il imprime chaque ticket dans une iframe cachée du site.
+  - `frame-src` autorise donc `'self'`.
+  - La page `/admin/commandes/[id]/ticket` reçoit `frame-ancestors 'self'` (proxy) et `X-Frame-Options: SAMEORIGIN` (`next.config.ts`).
+  - Toute autre page garde `frame-ancestors 'none'` et `DENY`.
 
 **`next.config.ts` → `headers()`**, sur toutes les routes :
 - `Strict-Transport-Security: max-age=63072000; includeSubDomains`, en production seulement, sans `preload` (engagement difficile à défaire) ;
