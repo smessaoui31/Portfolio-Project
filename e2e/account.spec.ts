@@ -1,5 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
-import { addFromMenu, checkoutPickupAtCounter, grantStamps, lastEmailLink, signIn, testEnv } from "./helpers";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+import { addFromMenu, checkoutPickupAtCounter, grantStamps, lastEmailLink, randomPhone, signIn, testEnv } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -52,7 +53,7 @@ test("an account with 10 stamps gets a free pizza", async ({ page }) => {
   await page.getByRole("button", { name: "19:30", exact: true }).click();
   await page.getByRole("button", { name: "Continuer" }).click();
   await expect(page.getByLabel("E-mail")).toHaveValue(EMAIL);
-  await page.getByLabel("Téléphone").fill("0612345678");
+  await page.getByLabel("Téléphone").fill(randomPhone());
   await page.getByLabel("Utiliser ma pizza offerte").check();
   await expect(page.getByText("Pizza offerte", { exact: true })).toBeVisible();
   await expect(page.getByText("Cette commande utilise ta pizza offerte : elle ne rapporte pas de tampon.")).toBeVisible();

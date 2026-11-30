@@ -1,14 +1,17 @@
-import { headers } from "next/headers";
+import { isIP } from "node:net";
 
 /**
- * Visitor's IP address. On Vercel, x-forwarded-for and x-real-ip are set by Vercel's edge,
- * which overwrites whatever the browser sent, so they cannot be spoofed. Behind another host,
- * check that its proxy does the same before relying on this.
+ * Headers that carry the client address, in order. Vercel sets both itself, with the client
+ * address only. Behind another host, put the header of the trusted proxy first.
+ * Better Auth reads the same list (src/lib/auth.ts), so both counters see the same address.
  */
-export function ipFromHeaders(h: Headers): string {
-  return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip")?.trim() || "unknown";
-}
+export const IP_HEADERS = ["x-real-ip", "x-forwarded-for"] as const;
 
-export async function clientIp(): Promise<string> {
-  return ipFromHeaders(await headers());
+/** Client address, or null when no header holds exactly one valid address. */
+export function clientIp(headers: Headers): string | null {
+  for (const name of IP_HEADERS) {
+    const value = headers.get(name)?.trim();
+    if (value && isIP(value)) return value;
+  }
+  return null;
 }

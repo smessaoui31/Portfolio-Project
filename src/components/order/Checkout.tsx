@@ -54,6 +54,7 @@ export function Checkout({
   const [rewardLineIndex, setRewardLineIndex] = useState<number | undefined>(undefined);
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [website, setWebsite] = useState("");
   const [pending, setPending] = useState<{ clientSecret: string; token: string; totalCents: number } | null>(null);
 
   if (!ready) return <p className="text-muted">Chargement…</p>;
@@ -88,6 +89,7 @@ export function Checkout({
       slotAt: asap ? "asap" : slot,
       paymentMethod: payment,
       customer,
+      website: website || undefined,
       address: mode === "DELIVERY" ? { ...address, line2: address.line2 || undefined } : undefined,
       lines: lines.map(({ productId, quantity, cooking, supplementIds, choices }) => ({
         productId,
@@ -209,6 +211,8 @@ export function Checkout({
             onlinePayment={onlinePayment}
             placing={placing}
             error={error}
+            website={website}
+            onWebsiteChange={setWebsite}
             onBack={() => setStep("mode")}
             onSubmit={submit}
           />

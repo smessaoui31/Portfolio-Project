@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { addFromMenu } from "./helpers";
+import { expect, test } from "./fixtures";
+import { addFromMenu, randomPhone } from "./helpers";
 
 test("delivery checks the postal code against the zones", async ({ page }) => {
   await addFromMenu(page, "Margarita", 2);
@@ -29,7 +29,7 @@ test("pays a delivery online with a Stripe test card", async ({ page }) => {
   await page.getByRole("button", { name: /~20:00/ }).click();
   await page.getByRole("button", { name: "Continuer" }).click();
   await page.getByLabel("Prénom").fill("Sam");
-  await page.getByLabel("Téléphone").fill("0612345678");
+  await page.getByLabel("Téléphone").fill(randomPhone());
   await page.getByLabel("E-mail").fill("sam@exemple.fr");
   await page.getByRole("button", { name: /^Payer/ }).click();
   const card = page.frameLocator("iframe[title*='paiement'], iframe[title*='payment']").first();

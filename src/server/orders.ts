@@ -13,15 +13,10 @@ import { matchSlotsFor } from "./match-nights";
 import { notifyOrderReceived } from "./notifications";
 import { releaseOrderResources } from "./order-resources";
 import { createPaymentIntent, isOnlinePaymentEnabled } from "./payments";
-import { hitRateLimit, type RateRule } from "./rate-limit";
+import { isOverLimit, orderLimits, recordHits } from "./rate-hits";
 import { getActiveZones, getSettings, getSlotOptions } from "./settings";
 
 const STRIPE_MINIMUM_CENTS = 50;
-
-/** Generous enough for customers behind one shared mobile IP on a busy evening. */
-export const ORDER_IP_RULE: RateRule = { max: 10, windowSeconds: 15 * 60 };
-/** Each order e-mails a confirmation: caps what a stranger can send to someone's inbox. */
-export const ORDER_EMAIL_RULE: RateRule = { max: 5, windowSeconds: 60 * 60 };
 
 const phone = z
   .string()
@@ -58,6 +53,8 @@ export const placeOrderSchema = z.object({
   rewardLineIndex: z.number().int().min(0).optional(),
   /** REORDER when the order comes from "Recommander"; only used for the retention metrics. */
   source: z.enum(["WEB", "REORDER"]).default("WEB"),
+  /** Honeypot: hidden from people, filled by naive bots. */
+  website: z.string().max(200).optional(),
 });
 
 export type PlaceOrderInput = z.input<typeof placeOrderSchema>;
@@ -89,7 +86,7 @@ export const ORDER_ERROR_MESSAGES: Record<PlaceOrderError, string> = {
   REWARD_PICKUP_ONLY: "La pizza offerte est réservée aux commandes à emporter.",
   PAYMENT_UNAVAILABLE: "Le paiement en ligne est indisponible pour le moment. Tu peux payer au retrait ou nous appeler.",
   ONLINE_MINIMUM: "Le paiement en ligne n'est possible qu'à partir de 0,50 €. Choisis le paiement au retrait.",
-  RATE_LIMITED: `Trop de commandes en peu de temps. Réessaie dans quelques minutes ou appelle-nous au ${SITE.phoneDisplay}.`,
+  RATE_LIMITED: `Tu as déjà passé plusieurs commandes en peu de temps. Pour en passer une autre, appelle-nous au ${SITE.phoneDisplay}.`,
   EMPTY: "Ton panier est vide.",
   INVALID_QUANTITY: "Une quantité de ton panier n'est pas valide.",
   UNKNOWN_PRODUCT: "Un produit de ton panier n'existe plus.",
@@ -135,27 +132,22 @@ const fail = (error: PlaceOrderError, detail?: { productName?: string; minOrderC
   message: orderErrorMessage(error, detail),
 });
 
-/**
- * `throttle` comes with every request from the site (the visitor's IP): attempts are then
- * counted per IP, and confirmations per e-mail address.
- */
-export async function placeOrder(
-  input: unknown,
-  ctx: { userId: string | null; now: Date; throttle?: { ip: string } },
-): Promise<PlaceOrderResult> {
-  if (ctx.throttle && !(await hitRateLimit(`order:ip:${ctx.throttle.ip}`, ORDER_IP_RULE, ctx.now))) return fail("RATE_LIMITED");
+export async function placeOrder(input: unknown, ctx: { userId: string | null; now: Date; ip?: string | null }): Promise<PlaceOrderResult> {
   const parsed = placeOrderSchema.safeParse(input);
   if (!parsed.success) return fail("VALIDATION");
   const data = parsed.data;
-  if (ctx.throttle && !(await hitRateLimit(`order:email:${data.customer.email}`, ORDER_EMAIL_RULE, ctx.now))) {
-    return fail("RATE_LIMITED");
-  }
+  if (data.website?.trim()) return fail("VALIDATION");
 
   if (data.mode === "DELIVERY" && data.paymentMethod === "AT_PICKUP") return fail("DELIVERY_REQUIRES_ONLINE");
   if (data.mode === "DELIVERY" && !data.address) return fail("ADDRESS_REQUIRED");
   if (data.rewardLineIndex !== undefined && data.mode === "DELIVERY") return fail("REWARD_PICKUP_ONLY");
   if (data.rewardLineIndex !== undefined && !ctx.userId) return fail("REWARD_UNAVAILABLE");
   if (data.paymentMethod === "ONLINE" && !isOnlinePaymentEnabled()) return fail("PAYMENT_UNAVAILABLE");
+
+  // Orders paid at pickup reach the kitchen at once: limit them. Online ones only do once paid.
+  const limits =
+    data.paymentMethod === "AT_PICKUP" ? orderLimits({ phone: data.customer.phone, email: data.customer.email, ip: ctx.ip ?? null }) : [];
+  if (limits.length > 0 && (await isOverLimit(limits, ctx.now))) return fail("RATE_LIMITED");
 
   await expireStalePendingOrders(ctx.now);
   if (data.rewardLineIndex !== undefined && ctx.userId) await releasePendingOrdersOfUser(ctx.userId);
@@ -291,6 +283,7 @@ export async function placeOrder(
     if (error instanceof OrderRejected) return fail(error.error, error.detail);
     throw error;
   }
+  if (limits.length > 0) await recordHits(limits, ctx.now);
 
   if (!needsPayment) {
     await notifyOrderReceived(order.id);

@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { quoteDelivery } from "@/domain/delivery";
 import { computeSlots, serviceLabel } from "@/domain/slots";
 import type { CartLineInput, FulfillmentMode } from "@/domain/types";
@@ -62,5 +63,5 @@ export async function rateOrderAction(token: string, score: RatingScore, comment
 
 export async function placeOrderAction(input: PlaceOrderInput): Promise<PlaceOrderResult> {
   const session = await getSession();
-  return placeOrder(input, { userId: session?.user.id ?? null, now: now(), throttle: { ip: await clientIp() } });
+  return placeOrder(input, { userId: session?.user.id ?? null, now: now(), ip: clientIp(await headers()) });
 }

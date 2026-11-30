@@ -78,6 +78,8 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  // Tests here share one database: the anti-spam counters must not carry over.
+  await prisma.rateHit.deleteMany();
   sent.length = 0;
   await prisma.product.update({ where: { id: MARG }, data: { stockQuantity: 5 } });
 });

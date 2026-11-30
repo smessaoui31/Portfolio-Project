@@ -25,6 +25,8 @@ export function DetailsStep({
   onlinePayment,
   placing,
   error,
+  website,
+  onWebsiteChange,
   onBack,
   onSubmit,
 }: {
@@ -41,6 +43,9 @@ export function DetailsStep({
   onlinePayment: boolean;
   placing: boolean;
   error: string | null;
+  /** Honeypot value: people never see the field, naive bots fill it. */
+  website: string;
+  onWebsiteChange: (value: string) => void;
   onBack: () => void;
   onSubmit: () => void;
 }) {
@@ -151,6 +156,10 @@ export function DetailsStep({
             <Input {...p} type="email" autoComplete="email" value={customer.email} onChange={(e) => onCustomerChange({ ...customer, email: e.target.value })} required />
           )}
         </Field>
+        <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+          <label htmlFor="website">Site web</label>
+          <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => onWebsiteChange(e.target.value)} />
+        </div>
       </section>
 
       <section>

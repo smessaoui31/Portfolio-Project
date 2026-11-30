@@ -17,6 +17,12 @@ export function lastEmailLink(to: string, subjectPart: string): string {
   return link;
 }
 
+/** A fresh mobile number: the end-to-end clock is frozen, so per-phone order limits never expire in a run. */
+export function randomPhone(): string {
+  const pairs = Array.from({ length: 4 }, () => String(Math.floor(Math.random() * 100)).padStart(2, "0"));
+  return `06 ${pairs.join(" ")}`;
+}
+
 /** Opens the cart from the header bag (adding a product no longer opens it). */
 export async function openCart(page: Page) {
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -40,7 +46,7 @@ export async function checkoutPickupAtCounter(page: Page, customer: { firstName:
   await page.getByRole("button", { name: time, exact: true }).click();
   await page.getByRole("button", { name: "Continuer" }).click();
   await page.getByLabel("Prénom").fill(customer.firstName);
-  await page.getByLabel("Téléphone").fill("06 12 34 56 78");
+  await page.getByLabel("Téléphone").fill(randomPhone());
   await page.getByLabel("E-mail").fill(customer.email);
   await page.getByRole("radio", { name: /Payer au retrait/ }).click();
   await page.getByRole("button", { name: /Valider la commande/ }).click();

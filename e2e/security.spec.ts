@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { addFromMenu, checkoutPickupAtCounter } from "./helpers";
 
 test("security headers are sent", async ({ page }) => {

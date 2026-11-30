@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { addFromMenu, checkoutPickupAtCounter, signIn, testEnv } from "./helpers";
 
 test("a guest reorders the last order from the home page in two taps", async ({ page }) => {

@@ -4,6 +4,7 @@ import { resetFixtureCache } from "./fixtures";
 const TABLES = [
   "ActionThrottle",
   "rateLimit",
+  "RateHit",
   "PollVote",
   "PollCandidate",
   "Poll",

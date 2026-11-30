@@ -517,3 +517,12 @@ model MatchNight {
   message   String?
   createdAt DateTime @default(now())
 }
+
+/// One row per order counted by the anti-spam limits. The key is an HMAC (no clear data); rows live 24 hours.
+model RateHit {
+  id        String   @id @default(cuid())
+  key       String
+  createdAt DateTime @default(now())
+
+  @@index([key, createdAt])
+}

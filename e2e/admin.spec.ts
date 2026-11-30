@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { addFromMenu, checkoutPickupAtCounter, signIn, testEnv } from "./helpers";
 
 test("non-admins get a 404 on the admin", async ({ page }) => {
