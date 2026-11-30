@@ -1,6 +1,7 @@
 import { MotionProvider } from "@/components/motion/MotionProvider";
 import type { Metadata, Viewport } from "next";
 import { Anton, Inter } from "next/font/google";
+import { connection } from "next/server";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -18,7 +19,9 @@ export const viewport: Viewport = {
   colorScheme: "dark",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // Every page is rendered per request so that it gets the nonce of src/proxy.ts.
+  await connection();
   return (
     <html lang="fr" className={`${inter.variable} ${anton.variable}`}>
       <body className="min-h-dvh">
