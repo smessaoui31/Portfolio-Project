@@ -17,7 +17,7 @@ async function adminBoard(browser: Browser): Promise<Page> {
 
 const column = (page: Page, name: string) => page.getByRole("region", { name });
 const card = (page: Page, columnName: string, firstName: string) =>
-  column(page, columnName).getByRole("listitem").filter({ hasText: `· ${firstName}` });
+  column(page, columnName).getByRole("listitem").filter({ hasText: new RegExp(`n°\\d{4} · ${firstName}\\b`) });
 
 test("a pickup order goes from À préparer to done from its card", async ({ page, browser }) => {
   await pickupOrder(page, "Mila");
@@ -99,5 +99,53 @@ test("on a phone the board shows one step at a time", async ({ browser }) => {
   await expect(column(admin, "Au four")).toBeVisible();
   await expect(column(admin, "À préparer")).toHaveCount(0);
   expect(await admin.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await admin.close();
+});
+
+test("a call that fails puts the card back and the board keeps working", async ({ page, browser }) => {
+  await pickupOrder(page, "Lou");
+  const admin = await adminBoard(browser);
+  // Server actions are POST requests to the page carrying a Next-Action header: cut them like a lost connection.
+  await admin.route("**/admin", (route) =>
+    route.request().method() === "POST" && route.request().headers()["next-action"] ? route.abort() : route.continue(),
+  );
+  await card(admin, "À préparer", "Lou").getByRole("button", { name: "Mettre au four" }).click();
+  await expect(card(admin, "À préparer", "Lou")).toContainText("Le changement n'a pas pu être envoyé.");
+
+  await admin.unroute("**/admin");
+  await card(admin, "À préparer", "Lou").getByRole("button", { name: "Mettre au four" }).click();
+  await expect(card(admin, "Au four", "Lou")).toBeVisible();
+  await admin.close();
+});
+
+test("a second tap just after a move does not advance the card that slides up", async ({ page, browser }) => {
+  await pickupOrder(page, "Basile");
+  await pickupOrder(page, "Zia"); // same content and slot: Zia's card sits right under Basile's
+  const admin = await adminBoard(browser);
+  const basileButton = card(admin, "À préparer", "Basile").getByRole("button", { name: "Mettre au four" });
+  await basileButton.scrollIntoViewIfNeeded(); // the column scrolls on its own
+  const box = (await basileButton.boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+
+  await admin.mouse.click(x, y);
+  await admin.waitForTimeout(200); // a human double tap
+  await admin.mouse.click(x, y);
+  await expect(card(admin, "Au four", "Basile")).toBeVisible();
+  await admin.waitForTimeout(1_000);
+  await expect(card(admin, "À préparer", "Zia")).toBeVisible();
+  await admin.close();
+});
+
+test("on a wide screen each column scrolls on its own and its menu is not cut off", async ({ page, browser }) => {
+  await pickupOrder(page, "Eli");
+  const admin = await adminBoard(browser);
+  await admin.setViewportSize({ width: 1280, height: 800 });
+  await expect(column(admin, "À préparer").getByRole("list").first()).toHaveCSS("overflow-y", "auto");
+
+  const eli = card(admin, "À préparer", "Eli");
+  await eli.scrollIntoViewIfNeeded();
+  await eli.getByRole("button", { name: /Plus d'actions pour la commande n°\d{4}/ }).click();
+  await admin.getByRole("menuitem", { name: "Voir le détail" }).click();
+  await expect(admin).toHaveURL(/\/admin\/commandes\/[\w-]+$/);
   await admin.close();
 });

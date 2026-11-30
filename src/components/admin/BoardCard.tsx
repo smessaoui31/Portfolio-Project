@@ -10,6 +10,8 @@ import { formatEuros } from "@/lib/money";
 import { formatParisTime } from "@/lib/time";
 
 const number = (n: number) => `n°${String(n).padStart(4, "0")}`;
+/** Room the menu needs below its button before it opens upwards instead. */
+const MENU_HEIGHT = 240;
 
 /** One order on the service board: what to make, where it goes, and the button for the next step. */
 export function BoardCard({
@@ -109,7 +111,24 @@ function MoreActions({
   onMove: (to: OrderStatus) => void;
 }) {
   const [open, setOpen] = useState(false);
+  // Fixed to the viewport: a column that scrolls would otherwise cut the menu off.
+  const [place, setPlace] = useState<{ top?: number; bottom?: number; right: number }>({ right: 0 });
   const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  /** Places the menu under its button, or above it when the screen ends too soon. */
+  function position() {
+    const r = trigger.current?.getBoundingClientRect();
+    if (!r) return;
+    const right = window.innerWidth - r.right;
+    setPlace(window.innerHeight - r.bottom >= MENU_HEIGHT ? { top: r.bottom + 8, right } : { bottom: window.innerHeight - r.top + 8, right });
+  }
+
+  function toggle() {
+    if (open) return setOpen(false);
+    position();
+    setOpen(true);
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -119,11 +138,15 @@ function MoreActions({
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
     };
+    // A refresh or a scroll can move the button: the menu follows it instead of closing under the finger.
+    const onScroll = () => position();
     document.addEventListener("pointerdown", onPointer);
     document.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", onScroll, true);
     return () => {
       document.removeEventListener("pointerdown", onPointer);
       document.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", onScroll, true);
     };
   }, [open]);
 
@@ -147,17 +170,18 @@ function MoreActions({
   return (
     <div ref={root} className="relative shrink-0">
       <button
+        ref={trigger}
         type="button"
         aria-label={`Plus d'actions pour la commande ${number(order.number)}`}
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={() => setOpen(!open)}
+        onClick={toggle}
         className="rounded-full border border-line px-3 py-1 text-lg leading-none hover:bg-surface-2"
       >
         ···
       </button>
       {open ? (
-        <div role="menu" className="absolute right-0 z-10 mt-2 w-56 rounded-xl border border-line-2 bg-bg p-1 shadow-xl">
+        <div role="menu" style={place} className="fixed z-30 w-56 rounded-xl border border-line-2 bg-bg p-1 shadow-xl">
           {options.includes("NOT_COLLECTED") ? step("NOT_COLLECTED") : null}
           {options.includes("CANCELLED") ? step("CANCELLED") : null}
           <Link role="menuitem" className={item} href={`/admin/commandes/${order.id}/ticket`} target="_blank">
