@@ -76,7 +76,8 @@ function PaymentForm({ trackingToken, totalCents }: { trackingToken: string; tot
         />
         <p className="mt-4 text-center text-xs uppercase tracking-[0.16em] text-muted">ou par carte</p>
       </div>
-      <PaymentElement />
+      {/* Link stays off, as in the express checkout: the CSP (src/lib/security-headers.ts) does not allow link.com. */}
+      <PaymentElement options={{ wallets: { link: "never" } }} />
       {error ? (
         <p role="alert" className="text-sm text-danger">
           {error}
