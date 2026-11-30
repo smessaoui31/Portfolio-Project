@@ -39,8 +39,12 @@ export async function isOverLimit(limits: Limit[], now: Date): Promise<boolean> 
   return false;
 }
 
-/** Counts one hit per limit, then forgets everything older than a day. */
+/**
+ * Counts one hit per limit, then forgets everything older than a day, including the
+ * Better Auth sign-in counters, whose keys hold client addresses in clear.
+ */
 export async function recordHits(limits: Limit[], now: Date): Promise<void> {
   if (limits.length > 0) await prisma.rateHit.createMany({ data: limits.map((l) => ({ key: l.key, createdAt: now })) });
   await prisma.rateHit.deleteMany({ where: { createdAt: { lt: new Date(now.getTime() - DAY) } } });
+  await prisma.rateLimit.deleteMany({ where: { lastRequest: { lt: BigInt(now.getTime() - DAY) } } });
 }

@@ -3,6 +3,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { resetPasswordEmail, verificationEmail } from "@/emails/templates";
 import { prisma } from "@/lib/db";
+import { IP_HEADERS } from "@/lib/client-ip";
 import { sendEmail } from "@/lib/email";
 import { env } from "@/lib/env";
 import { onEmailVerified, onSessionCreated } from "@/server/accounts";
@@ -12,17 +13,21 @@ export const auth = betterAuth({
   baseURL: env.BETTER_AUTH_URL,
   secret: env.BETTER_AUTH_SECRET,
   database: prismaAdapter(prisma, { provider: "postgresql" }),
-  // On in production only (Better Auth's default). Counters live in the database: on Vercel
-  // each instance has its own memory, so in-memory counters would keep starting over.
+  // Counters in the database: Vercel runs several instances, and memory would reset on each start.
+  // Direct server calls (auth.api.*) do not go through it, only HTTP requests.
   rateLimit: {
+    enabled: true,
     storage: "database",
     customRules: {
       "/sign-in/email": { window: 15 * 60, max: 10 },
-      "/sign-up/email": { window: 60 * 60, max: 10 },
+      "/sign-up/email": { window: 60 * 60, max: 5 },
       "/request-password-reset": { window: 60 * 60, max: 5 },
       "/send-verification-email": { window: 60 * 60, max: 5 },
+      "/two-factor/*": { window: 60, max: 10 },
     },
   },
+  // Without a readable client address, every request would share a single counter.
+  advanced: { ipAddress: { ipAddressHeaders: [...IP_HEADERS] } },
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,

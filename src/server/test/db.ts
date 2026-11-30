@@ -30,6 +30,7 @@ const TABLES = [
   "ServiceWindow",
   "Closure",
   "Settings",
+  "rateLimit",
   "verification",
   "account",
   "session",

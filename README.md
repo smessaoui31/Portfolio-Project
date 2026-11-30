@@ -211,3 +211,4 @@ Le site est prévu pour Vercel, avec une base PostgreSQL hébergée (Neon, Supab
    ```
 
 6. Complète les mentions légales et les CGV : les passages à remplir sont marqués « À compléter ».
+7. Adresse IP des clients : les limites de commandes et de connexion lisent `x-real-ip` puis `x-forwarded-for` (`IP_HEADERS` dans `src/lib/client-ip.ts`). Vercel remplit ces en-têtes lui-même, ils sont donc fiables. Chez un autre hébergeur, mets en premier l'en-tête que remplit ton proxy de confiance, sinon un client pourrait choisir son adresse.
