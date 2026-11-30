@@ -1,7 +1,13 @@
 "use client";
 
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { POP } from "@/components/motion/springs";
+
+const EMBER = "255, 90, 31";
+const BANNER_MS = 8_000;
+const plural = (n: number) => `${n} nouvelle${n > 1 ? "s" : ""} commande${n > 1 ? "s" : ""}`;
 
 function beep(context: AudioContext) {
   [0, 0.3].forEach((offset) => {
@@ -16,13 +22,26 @@ function beep(context: AudioContext) {
   });
 }
 
-/** Polls for new orders every 15 s, beeps and refreshes the page when one arrives. */
+/**
+ * Polls for new orders every 15 s. When one arrives: beep, refresh the page, and catch the eye of the
+ * team from across the kitchen (glow on the screen edges, a banner, a pulsing pill until it is touched).
+ */
 export function NewOrderAlert() {
   const router = useRouter();
   const audio = useRef<AudioContext | null>(null);
   const since = useRef(new Date().toISOString());
   const [soundOn, setSoundOn] = useState(false);
   const [fresh, setFresh] = useState(0);
+  /** Bumped at each arrival: replays the edge glow. */
+  const [arrival, setArrival] = useState(0);
+  const [banner, setBanner] = useState(false);
+  const calm = useReducedMotion();
+
+  useEffect(() => {
+    if (!banner) return;
+    const id = setTimeout(() => setBanner(false), BANNER_MS);
+    return () => clearTimeout(id);
+  }, [banner, arrival]);
 
   useEffect(() => {
     const id = setInterval(async () => {
@@ -35,6 +54,8 @@ export function NewOrderAlert() {
       if (count > 0 && newest) {
         since.current = newest;
         setFresh((n) => n + count);
+        setArrival((n) => n + 1);
+        setBanner(true);
         if (audio.current) beep(audio.current);
         router.refresh();
       }
@@ -45,14 +66,50 @@ export function NewOrderAlert() {
   return (
     <div className="flex items-center gap-3 print:hidden">
       {fresh > 0 ? (
-        <button
+        <motion.button
           type="button"
-          onClick={() => setFresh(0)}
+          onClick={() => {
+            setFresh(0);
+            setBanner(false);
+          }}
           className="rounded-full bg-ember px-3 py-1 text-xs font-bold text-ember-ink"
+          animate={calm ? undefined : { scale: [1, 1.08, 1], boxShadow: [`0 0 0 0 rgba(${EMBER}, 0.7)`, `0 0 0 10px rgba(${EMBER}, 0)`, `0 0 0 0 rgba(${EMBER}, 0)`] }}
+          transition={{ duration: 1.4, repeat: Infinity, ease: "easeOut" }}
         >
-          {fresh} nouvelle{fresh > 1 ? "s" : ""} commande{fresh > 1 ? "s" : ""}
-        </button>
+          {plural(fresh)}
+        </motion.button>
       ) : null}
+      {arrival > 0 ? (
+        <motion.div
+          key={arrival}
+          aria-hidden
+          className="pointer-events-none fixed inset-0 z-40"
+          initial={{ boxShadow: `inset 0 0 0 0 rgba(${EMBER}, 0)` }}
+          animate={{
+            boxShadow: [`inset 0 0 0 0 rgba(${EMBER}, 0)`, `inset 0 0 0 8px rgba(${EMBER}, 0.9), inset 0 0 120px rgba(${EMBER}, 0.35)`, `inset 0 0 0 0 rgba(${EMBER}, 0)`],
+          }}
+          // Three slow pulses (about 1 per second, far from flashing); a single soft one with reduced motion.
+          transition={{ duration: calm ? 1.6 : 0.9, repeat: calm ? 0 : 2, ease: "easeInOut" }}
+        />
+      ) : null}
+      <div className="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4">
+        <AnimatePresence>
+          {banner && fresh > 0 ? (
+            <motion.div
+              key="banner"
+              role="status"
+              className="pointer-events-auto rounded-2xl bg-ember px-6 py-3 font-display text-3xl text-ember-ink shadow-2xl"
+              initial={calm ? { opacity: 0 } : { opacity: 0, y: -40, scale: 0.9 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={calm ? { opacity: 0 } : { opacity: 0, y: -24 }}
+              transition={calm ? { duration: 0.2 } : POP}
+              onClick={() => setBanner(false)}
+            >
+              {plural(fresh)}
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+      </div>
       <button
         type="button"
         aria-pressed={soundOn}

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { actionLabel } from "./order-status";
-import { BOARD_COLUMNS, boardColumn, isLate, itemSummary, primaryAction } from "./service-board";
+import { BOARD_COLUMNS, boardColumn, isFreshArrival, isLate, itemSummary, newArrivals, primaryAction } from "./service-board";
 
 test("each active status has its column", () => {
   expect(boardColumn("RECEIVED")).toBe("TO_PREPARE");
@@ -49,4 +49,17 @@ test("action labels", () => {
   expect(actionLabel("COMPLETED", "PICKUP")).toBe("Récupérée");
   expect(actionLabel("COMPLETED", "DELIVERY")).toBe("Livrée");
   expect(actionLabel("IN_OVEN", "PICKUP")).toBe("Mettre au four");
+});
+
+test("arrivals are the orders not seen before", () => {
+  const known = new Set(["a", "b"]);
+  expect(newArrivals(known, [{ id: "a" }, { id: "c" }, { id: "b" }, { id: "d" }])).toEqual(["c", "d"]);
+  expect(newArrivals(known, [{ id: "a" }])).toEqual([]);
+});
+
+test("a new card stays marked for two minutes", () => {
+  const arrivedAt = Date.parse("2026-11-19T18:00:00Z");
+  expect(isFreshArrival(arrivedAt, arrivedAt + 119_000)).toBe(true);
+  expect(isFreshArrival(arrivedAt, arrivedAt + 120_000)).toBe(false);
+  expect(isFreshArrival(undefined, arrivedAt)).toBe(false);
 });

@@ -66,3 +66,16 @@ export function itemSummary(item: BoardItem): string {
     ...item.supplements.map((s) => `+ ${s}`),
   ].join(" · ");
 }
+
+/** How long a new card keeps its "Nouvelle" mark. */
+export const FRESH_ARRIVAL_MS = 120_000;
+
+/** Ids of the orders that were not on the board before, in board order. */
+export function newArrivals(known: ReadonlySet<string>, orders: { id: string }[]): string[] {
+  return orders.filter((o) => !known.has(o.id)).map((o) => o.id);
+}
+
+/** A card that arrived less than two minutes ago is still marked as new. */
+export function isFreshArrival(arrivedAt: number | undefined, nowMs: number): boolean {
+  return arrivedAt !== undefined && nowMs - arrivedAt < FRESH_ARRIVAL_MS;
+}

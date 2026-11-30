@@ -149,3 +149,20 @@ test("on a wide screen each column scrolls on its own and its menu is not cut of
   await expect(admin).toHaveURL(/\/admin\/commandes\/[\w-]+$/);
   await admin.close();
 });
+
+test("a new order catches the eye on the board", async ({ page, browser }) => {
+  const admin = await browser.newPage();
+  await signIn(admin, testEnv.ADMIN_EMAIL!, testEnv.ADMIN_PASSWORD!);
+  await admin.clock.install();
+  await admin.goto("/admin");
+  await expect(admin.getByText("Nouvelle", { exact: true })).toHaveCount(0); // nothing glows on page load
+
+  await pickupOrder(page, "Ines");
+  await admin.clock.fastForward(16_000); // the next check for new orders
+  await expect(admin.getByRole("status")).toContainText("1 nouvelle commande");
+  await expect(card(admin, "À préparer", "Ines").getByText("Nouvelle", { exact: true })).toBeVisible();
+
+  await card(admin, "À préparer", "Ines").getByRole("button", { name: "Mettre au four" }).click();
+  await expect(card(admin, "Au four", "Ines").getByText("Nouvelle", { exact: true })).toHaveCount(0);
+  await admin.close();
+});

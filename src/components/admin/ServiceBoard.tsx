@@ -4,10 +4,10 @@ import { LayoutGroup, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { advanceOrderAction } from "@/app/actions/admin-orders";
-import { SNAPPY } from "@/components/motion/springs";
+import { POP, SNAPPY } from "@/components/motion/springs";
 import { Segmented } from "@/components/ui/Segmented";
 import { cancelConfirmText } from "@/domain/order-status";
-import { BOARD_COLUMNS, boardColumn, type BoardColumn, type BoardOrder } from "@/domain/service-board";
+import { BOARD_COLUMNS, boardColumn, isFreshArrival, newArrivals, type BoardColumn, type BoardOrder } from "@/domain/service-board";
 import type { OrderStatus } from "@/domain/types";
 import { BoardCard } from "./BoardCard";
 
@@ -41,9 +41,19 @@ export function ServiceBoard({ orders, now }: { orders: BoardOrder[]; now: strin
 
   // Fresh orders from the server replace the statuses shown in advance, except for actions still running.
   const [shown, setShown] = useState(orders);
+  // Orders on the board at page load are not "new": only the ones that show up afterwards.
+  const [known, setKnown] = useState(() => new Set(orders.map((o) => o.id)));
+  /** Server time of the refresh that first showed each new order. */
+  const [arrivedAt, setArrivedAt] = useState<Record<string, number>>({});
   if (shown !== orders) {
     setShown(orders);
     setPending((p) => Object.fromEntries(Object.entries(p).filter(([id]) => inFlight.current.has(id))));
+    const arrivals = newArrivals(known, orders);
+    if (arrivals.length > 0) {
+      const at = Date.parse(now);
+      setKnown(new Set([...known, ...arrivals]));
+      setArrivedAt((a) => ({ ...a, ...Object.fromEntries(arrivals.map((id) => [id, at])) }));
+    }
   }
 
   useEffect(() => {
@@ -113,18 +123,29 @@ export function ServiceBoard({ orders, now }: { orders: BoardOrder[]; now: strin
                   <p className="px-1 py-6 text-center text-sm text-muted-2">Rien pour l&apos;instant.</p>
                 ) : (
                   <motion.ul layoutScroll className="space-y-3 lg:max-h-[calc(100dvh-14rem)] lg:overflow-y-auto lg:pr-1">
-                    {cards.map((order) => (
-                      <motion.li key={order.id} layout layoutId={order.id} transition={SNAPPY}>
-                        <BoardCard
-                          order={order}
-                          status={statusOf(order)}
-                          now={at}
-                          busy={Boolean(busy[order.id])}
-                          error={errors[order.id] ?? null}
-                          onMove={(to) => move(order, to)}
-                        />
-                      </motion.li>
-                    ))}
+                    {cards.map((order) => {
+                      const fresh = statusOf(order) === "RECEIVED" && isFreshArrival(arrivedAt[order.id], at.getTime());
+                      return (
+                        <motion.li
+                          key={order.id}
+                          layout
+                          layoutId={order.id}
+                          transition={SNAPPY}
+                          initial={fresh ? { opacity: 0, scale: 0.85, y: -16 } : false}
+                          animate={{ opacity: 1, scale: 1, y: 0, transition: fresh ? POP : SNAPPY }}
+                        >
+                          <BoardCard
+                            order={order}
+                            status={statusOf(order)}
+                            now={at}
+                            busy={Boolean(busy[order.id])}
+                            error={errors[order.id] ?? null}
+                            onMove={(to) => move(order, to)}
+                            fresh={fresh}
+                          />
+                        </motion.li>
+                      );
+                    })}
                   </motion.ul>
                 )}
               </section>

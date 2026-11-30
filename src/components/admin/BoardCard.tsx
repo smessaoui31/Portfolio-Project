@@ -1,5 +1,6 @@
 "use client";
 
+import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -21,6 +22,7 @@ export function BoardCard({
   busy,
   error,
   onMove,
+  fresh = false,
 }: {
   order: BoardOrder;
   /** Status shown, which may already be the one just asked for. */
@@ -29,13 +31,24 @@ export function BoardCard({
   busy: boolean;
   error: string | null;
   onMove: (to: OrderStatus) => void;
+  /** Arrived in the last two minutes and not started yet. */
+  fresh?: boolean;
 }) {
+  const calm = useReducedMotion();
   const late = isLate({ status, slotAt: order.slotAt }, now);
   const next = primaryAction(status, order.mode);
   const options = nextStatuses(status, order.mode);
 
   return (
-    <article className={`rounded-2xl border bg-surface p-4 ${late ? "border-danger" : "border-line"}`}>
+    <motion.article
+      className={`rounded-2xl border bg-surface p-4 ${late ? "border-danger" : fresh ? "border-ember" : "border-line"}`}
+      animate={
+        fresh && !calm
+          ? { boxShadow: ["0 0 0 0 rgba(255, 90, 31, 0.55)", "0 0 0 10px rgba(255, 90, 31, 0)", "0 0 0 0 rgba(255, 90, 31, 0)"] }
+          : { boxShadow: fresh ? "0 0 0 3px rgba(255, 90, 31, 0.5)" : "0 0 0 0 rgba(255, 90, 31, 0)" }
+      }
+      transition={fresh && !calm ? { duration: 1.6, repeat: Infinity, ease: "easeOut" } : { duration: 0.3 }}
+    >
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className={`font-display text-3xl tabular-nums ${late ? "text-danger" : ""}`}>{formatParisTime(order.slotAt)}</p>
@@ -47,6 +60,7 @@ export function BoardCard({
       </header>
 
       <p className="mt-2 flex flex-wrap gap-1.5 text-xs font-bold">
+        {fresh ? <span className="rounded-full bg-ember px-2 py-0.5 text-ember-ink">Nouvelle</span> : null}
         {late ? <span className="rounded-full bg-danger px-2 py-0.5 text-ember-ink">En retard</span> : null}
         <span className="rounded-full border border-line-2 px-2 py-0.5">{order.mode === "PICKUP" ? "Emporter" : "Livraison"}</span>
         {order.paymentMethod === "AT_PICKUP" ? <span className="rounded-full bg-ember px-2 py-0.5 text-ember-ink">À encaisser</span> : null}
@@ -94,7 +108,7 @@ export function BoardCard({
           {actionLabel(next, order.mode)}
         </Button>
       ) : null}
-    </article>
+    </motion.article>
   );
 }
 
