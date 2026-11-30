@@ -111,6 +111,21 @@ npm run dev
 
 Le site est sur http://localhost:3000 et l'admin sur http://localhost:3000/admin, avec `ADMIN_EMAIL` et `ADMIN_PASSWORD`.
 
+### Double authentification des admins
+
+Un compte admin doit avoir la double authentification. À sa première visite de l'admin, il est envoyé sur la page « Sécurité » (`/compte/securite`) :
+1. Il scanne le QR code avec une application d'authentification (Google Authenticator, l'app Mots de passe de l'iPhone…). Plusieurs personnes peuvent scanner le même code.
+2. Il range les 10 codes de secours.
+3. Il confirme avec un premier code.
+
+Ensuite, chaque connexion demande le code à 6 chiffres, sauf sur un appareil de confiance (30 jours). Si le téléphone et les codes de secours sont perdus, la personne qui gère le serveur lance :
+
+```bash
+npm run admin:reset-2fa -- admin@exemple.fr --yes
+```
+
+La commande retire la double authentification du compte et le déconnecte partout. Il devra la configurer à nouveau à sa prochaine visite.
+
 Sans clé Resend, les e-mails (confirmation de commande, vérification d'adresse, mot de passe) s'affichent dans la console du serveur.
 
 Pour simuler une autre date, par exemple entre deux éditions, lance le serveur avec `OFRERO_NOW` :

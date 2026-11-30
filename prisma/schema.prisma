@@ -14,24 +14,27 @@ datasource db {
  */
 
 model User {
-  id               String    @id
+  id               String      @id
   name             String
   email            String
-  emailVerified    Boolean   @default(false)
+  emailVerified    Boolean     @default(false)
   image            String?
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
   /// "USER" or "ADMIN" (Better Auth additional field, not user-editable)
-  role             String    @default("USER")
+  role             String      @default("USER")
   /// Set once the owner proved, while signed in, control of the e-mail: guest orders attach from then on.
   ordersLinkedAt   DateTime?
   /// Short code to share; created on first need.
-  referralCode     String?   @unique
+  referralCode     String?     @unique
   /// Code typed at sign-up, kept for the record.
   referralCodeUsed String?
   referredById     String?
-  referredBy       User?     @relation("Referrals", fields: [referredById], references: [id], onDelete: SetNull)
-  referrals        User[]    @relation("Referrals")
+  referredBy       User?       @relation("Referrals", fields: [referredById], references: [id], onDelete: SetNull)
+  referrals        User[]      @relation("Referrals")
+  /// Second factor (Better Auth twoFactor plugin): mandatory for admins.
+  twoFactorEnabled Boolean?    @default(false)
+  twoFactors       TwoFactor[]
   sessions         Session[]
   accounts         Account[]
 
@@ -525,4 +528,20 @@ model RateHit {
   createdAt DateTime @default(now())
 
   @@index([key, createdAt])
+}
+
+/// Authenticator app secret and backup codes (Better Auth twoFactor plugin, both stored encrypted).
+model TwoFactor {
+  id                      String    @id
+  secret                  String
+  backupCodes             String
+  userId                  String
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verified                Boolean?  @default(true)
+  failedVerificationCount Int?      @default(0)
+  lockedUntil             DateTime?
+
+  @@index([secret])
+  @@index([userId])
+  @@map("twoFactor")
 }

@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
+import { twoFactor } from "better-auth/plugins";
 import { resetPasswordEmail, verificationEmail } from "@/emails/templates";
 import { prisma } from "@/lib/db";
 import { IP_HEADERS } from "@/lib/client-ip";
@@ -72,7 +73,8 @@ export const auth = betterAuth({
       referredById: { type: "string", required: false, input: false },
     },
   },
-  plugins: [nextCookies()],
+  // Authenticator app codes, mandatory for admins (see adminAccess). nextCookies stays last.
+  plugins: [twoFactor({ issuer: "O'Frero Pizza" }), nextCookies()],
 });
 
 export type AuthSession = typeof auth.$Infer.Session;

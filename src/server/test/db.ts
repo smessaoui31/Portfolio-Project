@@ -31,6 +31,7 @@ const TABLES = [
   "Closure",
   "Settings",
   "rateLimit",
+  "twoFactor",
   "verification",
   "account",
   "session",
