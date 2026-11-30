@@ -2,7 +2,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { resetDb } from "../test/db";
-import { enableTwoFactorFor } from "../test/auth";
+import { enableTwoFactorFor, signInHeaders, totpCode } from "../test/auth";
 import { resetTwoFactor } from "./two-factor";
 
 vi.mock("@/lib/email", () => ({ sendEmail: async () => ({ delivered: false }) }));
@@ -38,6 +38,18 @@ test("reset removes the second factor and the sessions", async () => {
 
   const signIn = await auth.api.signInEmail({ body: { email: EMAIL, password: PASSWORD } });
   expect(signIn).not.toHaveProperty("twoFactorRedirect");
+});
+
+test("reset also forgets the trusted devices", async () => {
+  const { secret } = await enableTwoFactorFor(EMAIL, PASSWORD);
+  const challenge = await signInHeaders(EMAIL, PASSWORD); // carries the two-factor challenge cookie
+  await auth.api.verifyTOTP({ body: { code: await totpCode(secret), trustDevice: true }, headers: challenge });
+  const u = await user();
+  const trusted = () => prisma.verification.count({ where: { value: u.id, identifier: { startsWith: "trust-device-" } } });
+  expect(await trusted()).toBe(1);
+
+  await resetTwoFactor(EMAIL);
+  expect(await trusted()).toBe(0);
 });
 
 test("reset of an unknown e-mail returns false", async () => {
