@@ -55,6 +55,13 @@ test("a fourth pickup order with the same phone within an hour is refused", asyn
   expect(await place(pickup({ phone: "06 12 34 56 78" }), minutes(61))).toMatchObject({ ok: true });
 });
 
+test("ten simultaneous pickup orders with the same phone give exactly three orders", async () => {
+  const results = await Promise.all(Array.from({ length: 10 }, () => place(pickup({ phone: "06 12 34 56 78" }))));
+  expect(results.filter((r) => r.ok)).toHaveLength(3);
+  expect(results.filter((r) => !r.ok && r.error === "RATE_LIMITED")).toHaveLength(7);
+  expect(await prisma.rateHit.count()).toBe(6); // phone + e-mail for each of the three orders
+});
+
 test("a fourth pickup order with the same e-mail within an hour is refused", async () => {
   for (let i = 0; i < 3; i++) expect(await place(pickup({ email: "lea@exemple.fr" }))).toMatchObject({ ok: true });
   expect(await place(pickup({ email: "LEA@exemple.fr" }))).toMatchObject({ ok: false, error: "RATE_LIMITED" });

@@ -28,23 +28,44 @@ export function orderLimits(o: { phone: string; email: string; ip: string | null
   return limits;
 }
 
-/** True when one of the keys already reached its maximum in its window. */
-export async function isOverLimit(limits: Limit[], now: Date): Promise<boolean> {
-  for (const limit of limits) {
-    const count = await prisma.rateHit.count({
-      where: { key: limit.key, createdAt: { gt: new Date(now.getTime() - limit.windowMs), lte: now } },
-    });
-    if (count >= limit.max) return true;
-  }
-  return false;
+/**
+ * Takes one hit per limit, atomically: concurrent requests on the same keys wait for each other
+ * (advisory locks, taken in a fixed order), so N simultaneous orders cannot all pass.
+ * Returns the ids of the hits taken, or null when a key is already full (nothing is taken then).
+ */
+export async function reserveHits(limits: Limit[], now: Date): Promise<string[] | null> {
+  if (limits.length === 0) return [];
+  const keys = [...new Set(limits.map((l) => l.key))].sort();
+  const ids = await prisma.$transaction(async (tx) => {
+    for (const key of keys) await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
+    for (const limit of limits) {
+      const count = await tx.rateHit.count({
+        where: { key: limit.key, createdAt: { gt: new Date(now.getTime() - limit.windowMs), lte: now } },
+      });
+      if (count >= limit.max) return null;
+    }
+    const created = await tx.rateHit.createManyAndReturn({ data: limits.map((l) => ({ key: l.key, createdAt: now })), select: { id: true } });
+    return created.map((c) => c.id);
+  });
+  await purgeOldHits(now);
+  return ids;
+}
+
+/** Gives back hits taken for an order that was refused or failed afterwards: it does not count. */
+export async function releaseHits(ids: string[]): Promise<void> {
+  if (ids.length > 0) await prisma.rateHit.deleteMany({ where: { id: { in: ids } } });
 }
 
 /**
- * Counts one hit per limit, then forgets everything older than a day, including the
- * Better Auth sign-in counters, whose keys hold client addresses in clear.
+ * Forgets everything older than a day, including the Better Auth sign-in counters, whose keys
+ * hold client addresses in clear. Best effort: a failed purge never blocks an order.
  */
-export async function recordHits(limits: Limit[], now: Date): Promise<void> {
-  if (limits.length > 0) await prisma.rateHit.createMany({ data: limits.map((l) => ({ key: l.key, createdAt: now })) });
-  await prisma.rateHit.deleteMany({ where: { createdAt: { lt: new Date(now.getTime() - DAY) } } });
-  await prisma.rateLimit.deleteMany({ where: { lastRequest: { lt: BigInt(now.getTime() - DAY) } } });
+export async function purgeOldHits(now: Date): Promise<void> {
+  const dayAgo = now.getTime() - DAY;
+  try {
+    await prisma.rateHit.deleteMany({ where: { createdAt: { lt: new Date(dayAgo) } } });
+    await prisma.rateLimit.deleteMany({ where: { lastRequest: { lt: BigInt(dayAgo) } } });
+  } catch (error) {
+    console.error("[limites] purge impossible", error);
+  }
 }

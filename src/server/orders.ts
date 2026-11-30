@@ -13,7 +13,7 @@ import { matchSlotsFor } from "./match-nights";
 import { notifyOrderReceived } from "./notifications";
 import { releaseOrderResources } from "./order-resources";
 import { createPaymentIntent, isOnlinePaymentEnabled } from "./payments";
-import { isOverLimit, orderLimits, recordHits } from "./rate-hits";
+import { orderLimits, releaseHits, reserveHits } from "./rate-hits";
 import { getActiveZones, getSettings, getSlotOptions } from "./settings";
 
 const STRIPE_MINIMUM_CENTS = 50;
@@ -147,8 +147,24 @@ export async function placeOrder(input: unknown, ctx: { userId: string | null; n
   // Orders paid at pickup reach the kitchen at once: limit them. Online ones only do once paid.
   const limits =
     data.paymentMethod === "AT_PICKUP" ? orderLimits({ phone: data.customer.phone, email: data.customer.email, ip: ctx.ip ?? null }) : [];
-  if (limits.length > 0 && (await isOverLimit(limits, ctx.now))) return fail("RATE_LIMITED");
+  const reserved = await reserveHits(limits, ctx.now);
+  if (!reserved) return fail("RATE_LIMITED");
 
+  // The hits are taken before the order so that simultaneous requests see them; a refused or
+  // failed order gives them back.
+  try {
+    const result = await createOrder(data, ctx);
+    if (!result.ok) await releaseHits(reserved);
+    return result;
+  } catch (error) {
+    await releaseHits(reserved);
+    throw error;
+  }
+}
+
+type PlaceOrderData = z.output<typeof placeOrderSchema>;
+
+async function createOrder(data: PlaceOrderData, ctx: { userId: string | null; now: Date }): Promise<PlaceOrderResult> {
   await expireStalePendingOrders(ctx.now);
   if (data.rewardLineIndex !== undefined && ctx.userId) await releasePendingOrdersOfUser(ctx.userId);
 
@@ -283,7 +299,6 @@ export async function placeOrder(input: unknown, ctx: { userId: string | null; n
     if (error instanceof OrderRejected) return fail(error.error, error.detail);
     throw error;
   }
-  if (limits.length > 0) await recordHits(limits, ctx.now);
 
   if (!needsPayment) {
     await notifyOrderReceived(order.id);

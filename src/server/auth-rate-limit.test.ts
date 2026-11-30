@@ -2,7 +2,7 @@ import { beforeEach, expect, test } from "vitest";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { env } from "@/lib/env";
-import { recordHits } from "./rate-hits";
+import { purgeOldHits } from "./rate-hits";
 import { resetDb } from "./test/db";
 
 beforeEach(resetDb);
@@ -35,6 +35,6 @@ test("rate limit rows older than 24 hours are purged", async () => {
   const now = new Date();
   await prisma.rateLimit.create({ data: { id: "old", key: "198.51.100.1|/sign-in/email", count: 1, lastRequest: BigInt(now.getTime() - 25 * 3_600_000) } });
   await prisma.rateLimit.create({ data: { id: "recent", key: "198.51.100.2|/sign-in/email", count: 1, lastRequest: BigInt(now.getTime() - 60_000) } });
-  await recordHits([], now);
+  await purgeOldHits(now);
   expect((await prisma.rateLimit.findMany()).map((r) => r.id)).toEqual(["recent"]);
 });

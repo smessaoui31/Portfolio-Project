@@ -88,8 +88,9 @@ L'audit du 2026-11-26 a trouvé deux failles élevées et deux moyennes. Le clie
   - même numéro : 3 commandes par 60 minutes ;
   - même e-mail : 3 commandes par 60 minutes ;
   - même IP : 5 commandes par 15 minutes. Cette limite est sautée si l'IP est inconnue ; les deux autres s'appliquent quand même.
-- Les limites sont vérifiées après la validation du formulaire et avant tout calcul de panier. La commande n'est comptée qu'une fois créée.
-- Deux requêtes simultanées peuvent dépasser une limite d'une commande. C'est accepté.
+- Juste après la validation du formulaire, et avant tout calcul de panier, la commande réserve ses lignes de compteur en une seule transaction. Un verrou par clé (`pg_advisory_xact_lock`), pris dans un ordre fixe, fait attendre les requêtes simultanées sur les mêmes clés : dix commandes envoyées au même instant avec le même numéro donnent exactement trois commandes.
+- Si la commande est refusée ou échoue ensuite (créneau, panier, paiement), ses lignes sont rendues : une commande refusée n'est pas comptée.
+- Correction après relecture : une première version vérifiait le compteur avant la commande et le remplissait après. Elle laissait passer toutes les requêtes simultanées, sans limite, et non « une de plus » comme on le pensait.
 
 **Refus.** Un nouveau code d'erreur `RATE_LIMITED`, avec ce message :
 > « Tu as déjà passé plusieurs commandes en peu de temps. Pour en passer une autre, appelle-nous au 06 15 80 51 47. » (numéro principal, `SITE.phoneDisplay` dans `src/lib/site.ts`).
