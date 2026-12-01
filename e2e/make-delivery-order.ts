@@ -1,5 +1,6 @@
 // A delivery order already paid online, for the service board (online payment does not run in tests):
 // tsx e2e/make-delivery-order.ts <firstName> [address line 2]
+// Prints {"id","trackingToken"} as JSON on the last line of stdout.
 import { randomBytes } from "node:crypto";
 import { prisma } from "../src/lib/db";
 
@@ -12,7 +13,7 @@ async function main() {
     include: { group: { include: { options: true } } },
   });
   const medium = size.group.options.find((o) => o.name === "Médium 26 cm")!;
-  await prisma.order.create({
+  const order = await prisma.order.create({
     data: {
       trackingToken: randomBytes(24).toString("base64url"),
       customerFirstName: firstName,
@@ -44,6 +45,7 @@ async function main() {
       logs: { create: [{ status: "RECEIVED", message: "Commande de test (paiement en ligne simulé)" }] },
     },
   });
+  console.log(JSON.stringify({ id: order.id, trackingToken: order.trackingToken }));
   await prisma.$disconnect();
 }
 

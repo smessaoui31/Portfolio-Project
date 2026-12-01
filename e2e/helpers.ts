@@ -101,9 +101,11 @@ export function resetTwoFactor(email: string) {
 }
 
 /** A delivery order paid online, waiting in "À préparer" at 19:45 on the end-to-end day. */
-export function makeDeliveryOrder(firstName: string, line2?: string) {
-  execFileSync("npx", ["tsx", "--tsconfig", "tsconfig.json", "e2e/make-delivery-order.ts", firstName, ...(line2 ? [line2] : [])], {
-    stdio: ["ignore", "ignore", "inherit"],
+export function makeDeliveryOrder(firstName: string, line2?: string): { id: string; trackingToken: string } {
+  const out = execFileSync("npx", ["tsx", "--tsconfig", "tsconfig.json", "e2e/make-delivery-order.ts", firstName, ...(line2 ? [line2] : [])], {
+    stdio: ["ignore", "pipe", "inherit"],
     env: { ...process.env, ...testEnv },
   });
+  const lines = out.toString().trim().split("\n");
+  return JSON.parse(lines[lines.length - 1]) as { id: string; trackingToken: string };
 }

@@ -55,6 +55,7 @@ export function securityHeaders(opts: { production: boolean }): { source: string
   return [
     { source: "/:path*", headers: staticSecurityHeaders(opts) },
     { source: "/suivi/:path*", headers: TRACKING_HEADERS },
+    { source: "/livreur/:path*", headers: TRACKING_HEADERS },
     { source: "/admin/commandes/:id/ticket", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] },
   ];
 }

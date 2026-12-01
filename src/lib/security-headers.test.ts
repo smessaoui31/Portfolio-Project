@@ -72,6 +72,12 @@ describe("static headers", () => {
     expect(entries.indexOf(tracking)).toBeGreaterThan(entries.indexOf(site));
   });
 
+  test("the courier page never sends its secret link to other sites", () => {
+    const courier = entries.find((e) => e.source === "/livreur/:path*");
+    expect(courier?.headers).toEqual(TRACKING_HEADERS);
+    expect(entries.indexOf(courier!)).toBeGreaterThan(entries.indexOf(site));
+  });
+
   test("no CSP in the static list: src/proxy.ts sets it with the nonce", () => {
     expect(entries.flatMap((e) => e.headers).map((h) => h.key)).not.toContain("Content-Security-Policy");
   });

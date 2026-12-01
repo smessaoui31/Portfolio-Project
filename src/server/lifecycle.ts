@@ -113,6 +113,29 @@ export async function advanceOrderStatus(
   return applied ? { ok: true } : { ok: false, error: "INVALID_TRANSITION" };
 }
 
+/**
+ * The courier scanned the ticket: a delivery that is received or in the oven goes out.
+ * Already out: nothing changes. Any other state or a pickup order cannot leave.
+ */
+export async function startDelivery(
+  orderId: string,
+  actor: string,
+): Promise<{ ok: true; alreadyOut: boolean } | { ok: false; error: "NOT_FOUND" | "INVALID_TRANSITION" }> {
+  const order = await prisma.order.findUnique({ where: { id: orderId }, select: { status: true, mode: true } });
+  if (!order) return { ok: false, error: "NOT_FOUND" };
+  if (order.mode !== "DELIVERY") return { ok: false, error: "INVALID_TRANSITION" };
+  if (order.status === "OUT_FOR_DELIVERY") return { ok: true, alreadyOut: true };
+  if (order.status !== "RECEIVED" && order.status !== "IN_OVEN") return { ok: false, error: "INVALID_TRANSITION" };
+
+  const applied = await prisma.$transaction(async (tx) => {
+    const { count } = await tx.order.updateMany({ where: { id: orderId, status: order.status }, data: { status: "OUT_FOR_DELIVERY" } });
+    if (count === 0) return false;
+    await tx.orderLog.create({ data: { orderId, status: "OUT_FOR_DELIVERY", createdBy: actor } });
+    return true;
+  });
+  return applied ? { ok: true, alreadyOut: false } : { ok: false, error: "INVALID_TRANSITION" };
+}
+
 export async function markOrderPaid(intentId: string): Promise<void> {
   const order = await prisma.order.findUnique({ where: { stripePaymentIntentId: intentId }, select: { id: true, status: true } });
   if (!order) return;
