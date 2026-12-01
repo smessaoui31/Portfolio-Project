@@ -150,7 +150,7 @@ test("on a wide screen each column scrolls on its own and its menu is not cut of
   await admin.close();
 });
 
-test("a new order catches the eye on the board", async ({ page, browser }) => {
+test("a new order covers the screen until someone touches it", async ({ page, browser }) => {
   const admin = await browser.newPage();
   await signIn(admin, testEnv.ADMIN_EMAIL!, testEnv.ADMIN_PASSWORD!);
   await admin.clock.install();
@@ -159,7 +159,13 @@ test("a new order catches the eye on the board", async ({ page, browser }) => {
 
   await pickupOrder(page, "Ines");
   await admin.clock.fastForward(16_000); // the next check for new orders
-  await expect(admin.getByRole("status")).toContainText("1 nouvelle commande");
+  const alert = admin.getByRole("alertdialog", { name: "1 nouvelle commande" });
+  await expect(alert).toBeVisible();
+  await expect(alert).toContainText("Nouvelle commande");
+  await admin.clock.fastForward(60_000); // it stays until someone touches the screen
+  await expect(alert).toBeVisible();
+  await alert.click({ position: { x: 20, y: 20 } }); // anywhere on the screen
+  await expect(alert).toHaveCount(0);
   await expect(card(admin, "À préparer", "Ines").getByText("Nouvelle", { exact: true })).toBeVisible();
 
   await card(admin, "À préparer", "Ines").getByRole("button", { name: "Mettre au four" }).click();

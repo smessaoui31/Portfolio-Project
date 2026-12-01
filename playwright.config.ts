@@ -2,7 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 import { config } from "dotenv";
 
 const testEnv = config({ path: ".env.test", processEnv: {}, quiet: true }).parsed ?? {};
-const PORT = 3100;
+// E2E_PORT lets two copies of the project run their end-to-end tests side by side.
+const PORT = Number(process.env.E2E_PORT ?? 3100);
 
 /** Real Stripe payments run only with E2E_STRIPE=1 and real test keys in .env.test. */
 const stripe = process.env.E2E_STRIPE === "1";

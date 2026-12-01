@@ -1,12 +1,11 @@
 "use client";
 
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { POP } from "@/components/motion/springs";
 
 const EMBER = "255, 90, 31";
-const BANNER_MS = 8_000;
 const plural = (n: number) => `${n} nouvelle${n > 1 ? "s" : ""} commande${n > 1 ? "s" : ""}`;
 
 function beep(context: AudioContext) {
@@ -23,25 +22,17 @@ function beep(context: AudioContext) {
 }
 
 /**
- * Polls for new orders every 15 s. When one arrives: beep, refresh the page, and catch the eye of the
- * team from across the kitchen (glow on the screen edges, a banner, a pulsing pill until it is touched).
+ * Polls for new orders every 15 s. When one arrives: beep, refresh the page, and cover the screen with
+ * a big diagonal "Nouvelle commande" that stays until someone touches the screen, so that nobody in
+ * the kitchen can miss it.
  */
 export function NewOrderAlert() {
   const router = useRouter();
   const audio = useRef<AudioContext | null>(null);
   const since = useRef(new Date().toISOString());
   const [soundOn, setSoundOn] = useState(false);
+  /** Orders arrived since the alert was last dismissed. */
   const [fresh, setFresh] = useState(0);
-  /** Bumped at each arrival: replays the edge glow. */
-  const [arrival, setArrival] = useState(0);
-  const [banner, setBanner] = useState(false);
-  const calm = useReducedMotion();
-
-  useEffect(() => {
-    if (!banner) return;
-    const id = setTimeout(() => setBanner(false), BANNER_MS);
-    return () => clearTimeout(id);
-  }, [banner, arrival]);
 
   useEffect(() => {
     const id = setInterval(async () => {
@@ -54,8 +45,6 @@ export function NewOrderAlert() {
       if (count > 0 && newest) {
         since.current = newest;
         setFresh((n) => n + count);
-        setArrival((n) => n + 1);
-        setBanner(true);
         if (audio.current) beep(audio.current);
         router.refresh();
       }
@@ -65,51 +54,6 @@ export function NewOrderAlert() {
 
   return (
     <div className="flex items-center gap-3 print:hidden">
-      {fresh > 0 ? (
-        <motion.button
-          type="button"
-          onClick={() => {
-            setFresh(0);
-            setBanner(false);
-          }}
-          className="rounded-full bg-ember px-3 py-1 text-xs font-bold text-ember-ink"
-          animate={calm ? undefined : { scale: [1, 1.08, 1], boxShadow: [`0 0 0 0 rgba(${EMBER}, 0.7)`, `0 0 0 10px rgba(${EMBER}, 0)`, `0 0 0 0 rgba(${EMBER}, 0)`] }}
-          transition={{ duration: 1.4, repeat: Infinity, ease: "easeOut" }}
-        >
-          {plural(fresh)}
-        </motion.button>
-      ) : null}
-      {arrival > 0 ? (
-        <motion.div
-          key={arrival}
-          aria-hidden
-          className="pointer-events-none fixed inset-0 z-40"
-          initial={{ boxShadow: `inset 0 0 0 0 rgba(${EMBER}, 0)` }}
-          animate={{
-            boxShadow: [`inset 0 0 0 0 rgba(${EMBER}, 0)`, `inset 0 0 0 8px rgba(${EMBER}, 0.9), inset 0 0 120px rgba(${EMBER}, 0.35)`, `inset 0 0 0 0 rgba(${EMBER}, 0)`],
-          }}
-          // Three slow pulses (about 1 per second, far from flashing); a single soft one with reduced motion.
-          transition={{ duration: calm ? 1.6 : 0.9, repeat: calm ? 0 : 2, ease: "easeInOut" }}
-        />
-      ) : null}
-      <div className="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4">
-        <AnimatePresence>
-          {banner && fresh > 0 ? (
-            <motion.div
-              key="banner"
-              role="status"
-              className="pointer-events-auto rounded-2xl bg-ember px-6 py-3 font-display text-3xl text-ember-ink shadow-2xl"
-              initial={calm ? { opacity: 0 } : { opacity: 0, y: -40, scale: 0.9 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={calm ? { opacity: 0 } : { opacity: 0, y: -24 }}
-              transition={calm ? { duration: 0.2 } : POP}
-              onClick={() => setBanner(false)}
-            >
-              {plural(fresh)}
-            </motion.div>
-          ) : null}
-        </AnimatePresence>
-      </div>
       <button
         type="button"
         aria-pressed={soundOn}
@@ -125,6 +69,70 @@ export function NewOrderAlert() {
       >
         {soundOn ? "Son activé" : "Activer le son"}
       </button>
+      {/* Gone at once when touched: no closing animation that could keep it on screen. */}
+      {fresh > 0 ? <ArrivalAlert count={fresh} onDismiss={() => setFresh(0)} /> : null}
     </div>
+  );
+}
+
+/** Full-screen alert: a diagonal band that pops in and pulses until the screen is touched. */
+function ArrivalAlert({ count, onDismiss }: { count: number; onDismiss: () => void }) {
+  const calm = useReducedMotion();
+  const close = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    close.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" || event.key === "Enter") onDismiss();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onDismiss]);
+
+  return (
+    <motion.div
+      role="alertdialog"
+      aria-modal="true"
+      aria-label={plural(count)}
+      onClick={onDismiss}
+      className="fixed inset-0 z-50 flex cursor-pointer items-center justify-center overflow-hidden bg-black/70 backdrop-blur-sm"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+    >
+      {/* Screen edges glowing, slowly (about once a second, far from flashing); steady with reduced motion. */}
+      <motion.div
+        aria-hidden
+        className="pointer-events-none absolute inset-0"
+        animate={
+          calm
+            ? { boxShadow: `inset 0 0 0 8px rgba(${EMBER}, 0.9)` }
+            : { boxShadow: [`inset 0 0 0 0 rgba(${EMBER}, 0.2)`, `inset 0 0 0 14px rgba(${EMBER}, 0.95), inset 0 0 160px rgba(${EMBER}, 0.45)`, `inset 0 0 0 0 rgba(${EMBER}, 0.2)`] }
+        }
+        transition={calm ? { duration: 0.3 } : { duration: 1.2, repeat: Infinity, ease: "easeInOut" }}
+      />
+      <motion.div
+        className="w-[170vw] bg-ember py-[3vw] text-center text-ember-ink shadow-[0_0_120px_rgba(255,90,31,0.8)]"
+        initial={calm ? { opacity: 0, rotate: -12 } : { opacity: 0, scale: 0.2, rotate: -35 }}
+        animate={calm ? { opacity: 1, rotate: -12 } : { opacity: 1, scale: 1, rotate: -12 }}
+        transition={calm ? { duration: 0.2 } : POP}
+      >
+        <motion.p
+          key={count}
+          className={`font-display uppercase leading-none ${count > 1 ? "text-[9vw]" : "text-[11vw]"}`}
+          initial={calm ? false : { scale: 1.25 }}
+          animate={calm ? undefined : { scale: [1, 1.04, 1] }}
+          transition={calm ? undefined : { duration: 1.2, repeat: Infinity, ease: "easeInOut" }}
+        >
+          {count > 1 ? `${count} nouvelles commandes` : "Nouvelle commande"}
+        </motion.p>
+        <button
+          ref={close}
+          type="button"
+          className="mt-[1.5vw] text-[1.6vw] font-bold uppercase tracking-[0.3em] text-ember-ink/80 outline-none"
+        >
+          Touche l&apos;écran pour fermer
+        </button>
+      </motion.div>
+    </motion.div>
   );
 }
