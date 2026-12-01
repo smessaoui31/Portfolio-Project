@@ -60,7 +60,7 @@ export default async function HomePage() {
 
       {home.edition ? (
         <section aria-label="Le mot des frères" className="mx-auto max-w-6xl px-4 py-14 md:px-6 md:py-20">
-          <p className="text-[11px] uppercase tracking-[0.18em] text-muted">Le mot des frères</p>
+          <p className="text-xs uppercase tracking-[0.18em] text-muted">Le mot des frères</p>
           <blockquote className="mt-4 max-w-3xl text-2xl leading-snug text-fg md:text-4xl">
             « {home.edition.brothersNote} »
           </blockquote>

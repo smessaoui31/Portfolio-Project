@@ -35,7 +35,7 @@ export function QuantityStepper({
     onChange(next);
   };
   const button =
-    "grid size-9 place-items-center rounded-full border border-line-2 text-lg text-fg transition hover:border-muted disabled:opacity-30";
+    "grid size-11 place-items-center rounded-full border border-line-2 text-lg text-fg transition hover:border-muted disabled:opacity-30";
   return (
     <div className="inline-flex items-center gap-3" role="group" aria-label={label}>
       <button type="button" className={button} onClick={() => change(value - 1)} disabled={value <= min} aria-label="Retirer un">

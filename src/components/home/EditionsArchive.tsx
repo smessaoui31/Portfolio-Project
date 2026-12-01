@@ -51,7 +51,7 @@ export function EditionsArchive({
               {signedIn ? "Celles que tu as goûtées restent en couleur." : "Avec un compte, celles que tu as goûtées restent en couleur."}
             </p>
           </div>
-          <Link href="/editions" className="text-sm font-semibold underline-offset-4 hover:underline">
+          <Link href="/editions" className="inline-flex min-h-11 items-center text-sm font-semibold underline-offset-4 hover:underline">
             Toutes les éditions →
           </Link>
         </div>

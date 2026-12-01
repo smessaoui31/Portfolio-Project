@@ -54,7 +54,7 @@ export function Segmented<T extends string>({
             tabIndex={checked ? 0 : -1}
             onClick={() => choose(option.value)}
             onKeyDown={(e) => onKeyDown(e, index)}
-            className={`relative rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
+            className={`relative rounded-xl px-3 py-3 text-sm font-semibold transition ${
               checked ? "text-ember-ink" : "text-muted-2 hover:text-fg"
             }`}
           >

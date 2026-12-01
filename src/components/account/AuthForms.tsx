@@ -79,11 +79,11 @@ export function SignInForm({ next }: { next: string | null }) {
           {busy ? "Connexion…" : "Se connecter"}
         </Button>
       </form>
-      <div className="mt-6 flex flex-wrap justify-between gap-3 text-sm text-muted-2">
-        <Link href="/compte/mot-de-passe" className="underline-offset-4 hover:text-fg hover:underline">
+      <div className="mt-4 flex flex-wrap justify-between gap-x-3 text-sm text-muted-2">
+        <Link href="/compte/mot-de-passe" className="inline-flex min-h-11 items-center underline-offset-4 hover:text-fg hover:underline">
           Mot de passe oublié
         </Link>
-        <Link href="/compte/inscription" className="font-semibold text-fg underline-offset-4 hover:underline">
+        <Link href="/compte/inscription" className="inline-flex min-h-11 items-center font-semibold text-fg underline-offset-4 hover:underline">
           Créer un compte
         </Link>
       </div>
@@ -139,7 +139,7 @@ function TwoFactorStep({ onDone, onRestart }: { onDone: () => void; onRestart: (
             )}
           </Field>
         )}
-        <label className="flex items-center gap-3 text-sm text-muted-2">
+        <label className="flex min-h-11 items-center gap-3 text-sm text-muted-2">
           <input type="checkbox" className="size-4 accent-ember" checked={trust} onChange={(e) => setTrust(e.target.checked)} />
           Faire confiance à cet appareil pendant 30 jours
         </label>
@@ -148,11 +148,11 @@ function TwoFactorStep({ onDone, onRestart }: { onDone: () => void; onRestart: (
           {busy ? "Vérification…" : "Valider"}
         </Button>
       </form>
-      <div className="mt-6 flex flex-wrap justify-between gap-3 text-sm text-muted-2">
-        <button type="button" onClick={() => onRestart(null)} className="underline-offset-4 hover:text-fg hover:underline">
+      <div className="mt-4 flex flex-wrap justify-between gap-x-3 text-sm text-muted-2">
+        <button type="button" onClick={() => onRestart(null)} className="inline-flex min-h-11 min-w-11 items-center underline-offset-4 hover:text-fg hover:underline">
           Retour
         </button>
-        <button type="button" onClick={toggle} className="underline-offset-4 hover:text-fg hover:underline">
+        <button type="button" onClick={toggle} className="inline-flex min-h-11 items-center underline-offset-4 hover:text-fg hover:underline">
           {backup ? "Utiliser le code de l'application" : "Utiliser un code de secours"}
         </button>
       </div>

@@ -21,17 +21,17 @@ export async function Footer() {
             <br />
             {SITE.postalCity}
           </p>
-          <a href={SITE.phoneHref} className="mt-2 inline-block text-sm font-semibold text-fg underline-offset-4 hover:underline">
-            {SITE.phoneDisplay}
-          </a>
-          <br />
-          <a href={SITE.phone2Href} className="inline-block text-sm text-fg underline-offset-4 hover:underline">
-            {SITE.phone2Display}
-          </a>
-          <br />
-          <a href={`mailto:${SITE.email}`} className="inline-block text-sm text-muted-2 underline-offset-4 hover:underline">
-            {SITE.email}
-          </a>
+          <div className="mt-1 flex flex-col items-start">
+            <a href={SITE.phoneHref} className="inline-flex min-h-11 items-center text-sm font-semibold text-fg underline-offset-4 hover:underline">
+              {SITE.phoneDisplay}
+            </a>
+            <a href={SITE.phone2Href} className="inline-flex min-h-11 items-center text-sm text-fg underline-offset-4 hover:underline">
+              {SITE.phone2Display}
+            </a>
+            <a href={`mailto:${SITE.email}`} className="inline-flex min-h-11 items-center text-sm text-muted-2 underline-offset-4 hover:underline">
+              {SITE.email}
+            </a>
+          </div>
         </div>
 
         <div>
@@ -48,12 +48,12 @@ export async function Footer() {
 
         <div>
           <h2 className="text-xs uppercase tracking-[0.16em] text-muted">Le site</h2>
-          <ul className="mt-4 space-y-2 text-sm text-muted-2">
-            <li><Link href="/carte" className="hover:text-fg">La carte</Link></li>
-            <li><Link href="/editions" className="hover:text-fg">Les éditions</Link></li>
-            <li><Link href="/compte" className="hover:text-fg">Mon compte</Link></li>
-            <li><Link href="/mentions-legales" className="hover:text-fg">Mentions légales</Link></li>
-            <li><Link href="/cgv" className="hover:text-fg">Conditions générales de vente</Link></li>
+          <ul className="mt-2 text-sm text-muted-2">
+            <li><Link href="/carte" className="inline-flex min-h-11 items-center hover:text-fg">La carte</Link></li>
+            <li><Link href="/editions" className="inline-flex min-h-11 items-center hover:text-fg">Les éditions</Link></li>
+            <li><Link href="/compte" className="inline-flex min-h-11 items-center hover:text-fg">Mon compte</Link></li>
+            <li><Link href="/mentions-legales" className="inline-flex min-h-11 items-center hover:text-fg">Mentions légales</Link></li>
+            <li><Link href="/cgv" className="inline-flex min-h-11 items-center hover:text-fg">Conditions générales de vente</Link></li>
           </ul>
         </div>
       </div>

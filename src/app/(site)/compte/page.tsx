@@ -122,7 +122,7 @@ export default async function ComptePage({ searchParams }: PageProps<"/compte">)
                   <p className="text-sm text-muted-2 tabular-nums">{formatEuros(o.totalCents)}</p>
                 </div>
                 <div className="flex flex-wrap items-start gap-3">
-                  <Link href={`/suivi/${o.trackingToken}`} className="pt-2 text-sm text-muted-2 underline-offset-4 hover:text-fg hover:underline">
+                  <Link href={`/suivi/${o.trackingToken}`} className="inline-flex min-h-11 min-w-11 items-center text-sm text-muted-2 underline-offset-4 hover:text-fg hover:underline">
                     Suivi
                   </Link>
                   <ReorderButton orderId={o.id} />

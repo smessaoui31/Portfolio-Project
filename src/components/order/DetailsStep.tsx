@@ -77,7 +77,7 @@ export function DetailsStep({
         onSubmit();
       }}
     >
-      <button type="button" onClick={onBack} className="text-sm text-muted-2 underline-offset-4 hover:text-fg hover:underline">
+      <button type="button" onClick={onBack} className="inline-flex min-h-11 items-center text-sm text-muted-2 underline-offset-4 hover:text-fg hover:underline">
         ← {summary}
       </button>
 
@@ -113,7 +113,7 @@ export function DetailsStep({
 
       {mode === "PICKUP" && rewardAvailable && pizzaLines.length > 0 ? (
         <section className="rounded-2xl bg-fg p-4 text-ember-ink">
-          <label className="flex items-center gap-3 font-semibold">
+          <label className="flex min-h-11 items-center gap-3 font-semibold">
             <input
               type="checkbox"
               className="size-4 accent-[var(--ember)]"

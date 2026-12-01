@@ -110,7 +110,7 @@ export function ModeStep({
                   key={a.id}
                   type="button"
                   onClick={() => onAddressChange({ line1: a.line1, line2: a.line2 ?? "", postalCode: a.postalCode, city: a.city })}
-                  className="rounded-full border border-line-2 px-3 py-1.5 text-sm text-muted-2 hover:border-fg hover:text-fg"
+                  className="min-h-11 rounded-full border border-line-2 px-3 py-1.5 text-sm text-muted-2 hover:border-fg hover:text-fg"
                 >
                   {a.label || a.line1}
                 </button>
@@ -216,7 +216,7 @@ export function ModeStep({
                       haptic(6);
                       onSlotChange(s, false);
                     }}
-                    className="relative rounded-xl border border-line-2 py-2.5 text-sm tabular-nums transition hover:border-muted aria-pressed:border-ember aria-pressed:font-bold aria-pressed:text-ember-ink"
+                    className="relative min-h-11 rounded-xl border border-line-2 py-2.5 text-sm tabular-nums transition hover:border-muted aria-pressed:border-ember aria-pressed:font-bold aria-pressed:text-ember-ink"
                   >
                     {slot === s ? <motion.span layoutId="slot-pick" className="absolute inset-0 rounded-[10px] bg-ember" transition={SNAPPY} /> : null}
                     <span className="relative">

@@ -91,7 +91,7 @@ export function Sheet({
                     )}
                   </div>
                   <Dialog.Close
-                    className="grid size-10 shrink-0 place-items-center rounded-full border border-line-2 text-muted-2 hover:text-fg"
+                    className="grid size-11 shrink-0 place-items-center rounded-full border border-line-2 text-muted-2 hover:text-fg"
                     aria-label="Fermer"
                   >
                     <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>

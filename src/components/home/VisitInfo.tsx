@@ -12,18 +12,18 @@ export function VisitInfo({ hours }: { hours: { days: string; services: string }
             <dd className="text-right font-semibold tabular-nums">{h.services}</dd>
           </div>
         ))}
-        <div className="flex justify-between gap-4 border-b border-line py-3">
+        <div className="flex items-center justify-between gap-4 border-b border-line">
           <dt className="text-muted-2">Adresse</dt>
           <dd className="text-right font-semibold">
-            <a href={mapsUrl} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline">
+            <a href={mapsUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center py-2 underline-offset-4 hover:underline">
               {SITE.address}, {SITE.postalCity}
             </a>
           </dd>
         </div>
-        <div className="flex justify-between gap-4 py-3">
+        <div className="flex items-center justify-between gap-4">
           <dt className="text-muted-2">Téléphone</dt>
           <dd className="text-right font-semibold">
-            <a href={SITE.phoneHref} className="underline-offset-4 hover:underline">
+            <a href={SITE.phoneHref} className="inline-flex min-h-11 items-center py-2 underline-offset-4 hover:underline">
               {SITE.phoneDisplay}
             </a>
           </dd>

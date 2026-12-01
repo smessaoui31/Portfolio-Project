@@ -39,7 +39,7 @@ export function PollCard({ initial, signedIn }: { initial: PollView; signedIn: b
 
   return (
     <section aria-labelledby="vote" className="rounded-3xl border border-line-2 bg-surface p-6 md:p-8">
-      <p className="text-[11px] uppercase tracking-[0.18em] text-ember">
+      <p className="text-xs uppercase tracking-[0.18em] text-ember">
         {view.closed ? "Résultat du vote" : `Vote ouvert jusqu'au ${formatParisDay(new Date(new Date(view.closesAt).getTime() - 1))}`}
       </p>
       <h2 id="vote" className="font-display mt-2 text-4xl md:text-5xl">
@@ -74,7 +74,7 @@ export function PollCard({ initial, signedIn }: { initial: PollView; signedIn: b
                     type="button"
                     disabled={busy}
                     onClick={() => vote(c.id)}
-                    className="rounded-xl bg-ember px-4 py-2 text-sm font-bold text-ember-ink disabled:opacity-40"
+                    className="min-h-11 rounded-xl bg-ember px-4 py-2 text-sm font-bold text-ember-ink disabled:opacity-40"
                   >
                     Voter
                   </button>

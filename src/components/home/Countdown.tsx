@@ -35,7 +35,7 @@ export function Countdown({
 
   return (
     <div>
-      <div className="flex justify-between text-[11px] uppercase tracking-[0.16em] text-muted">
+      <div className="flex justify-between text-xs uppercase tracking-[0.16em] text-muted">
         <span>Disparaît dans</span>
         <span className="tabular-nums">
           J+{dayIndex} / {totalDays}

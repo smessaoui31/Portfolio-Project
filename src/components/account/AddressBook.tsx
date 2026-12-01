@@ -54,7 +54,7 @@ export function AddressBook({ addresses }: { addresses: Address[] }) {
                 {!a.isDefault ? (
                   <button
                     type="button"
-                    className="text-muted-2 underline-offset-4 hover:text-fg hover:underline"
+                    className="inline-flex min-h-11 min-w-11 items-center text-muted-2 underline-offset-4 hover:text-fg hover:underline"
                     onClick={async () => {
                       await setDefaultAddressAction(a.id);
                       router.refresh();
@@ -65,7 +65,7 @@ export function AddressBook({ addresses }: { addresses: Address[] }) {
                 ) : null}
                 <button
                   type="button"
-                  className="text-muted-2 underline-offset-4 hover:text-danger hover:underline"
+                  className="inline-flex min-h-11 min-w-11 items-center text-muted-2 underline-offset-4 hover:text-danger hover:underline"
                   onClick={async () => {
                     await deleteAddressAction(a.id);
                     router.refresh();

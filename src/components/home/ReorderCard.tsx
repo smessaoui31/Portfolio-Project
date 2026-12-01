@@ -64,12 +64,12 @@ export function ReorderCard({ account }: { account: { orderId: string; summary: 
     >
       <div className="flex flex-wrap items-center gap-4 rounded-3xl border border-line-2 bg-surface px-5 py-4">
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] uppercase tracking-[0.18em] text-muted">Ta dernière commande</p>
+          <p className="text-xs uppercase tracking-[0.18em] text-muted">Ta dernière commande</p>
           <p className="mt-1 truncate text-sm text-fg">{summary}</p>
           {last ? (
             <button
               type="button"
-              className="mt-1 text-xs text-muted-2 underline-offset-4 hover:text-fg hover:underline"
+              className="mt-1 inline-flex min-h-11 items-center text-xs text-muted-2 underline-offset-4 hover:text-fg hover:underline"
               onClick={() => {
                 forgetLastOrder();
                 setForgotten(true);

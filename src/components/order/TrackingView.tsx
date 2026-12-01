@@ -95,7 +95,7 @@ export function TrackingView({
         </section>
       ) : (
         <section aria-live="polite">
-          <p className="text-[11px] uppercase tracking-[0.18em] text-muted">
+          <p className="text-xs uppercase tracking-[0.18em] text-muted">
             {view.mode === "PICKUP" ? "Prête à" : "Livraison vers"}
             {today ? "" : ` · ${formatParisDay(slot)}`}
           </p>
@@ -111,7 +111,7 @@ export function TrackingView({
             {view.steps.map((s) => (
               <li key={s.status}>
                 <div className={`h-1.5 rounded-full ${s.done ? "bg-ember" : "bg-surface-2"}`} />
-                <p className={`mt-2 text-[10px] uppercase tracking-[0.1em] ${s.done ? "text-fg" : "text-muted"}`}>{s.label}</p>
+                <p className={`mt-2 text-xs uppercase tracking-[0.1em] ${s.done ? "text-fg" : "text-muted"}`}>{s.label}</p>
               </li>
             ))}
           </ol>

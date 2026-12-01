@@ -74,7 +74,7 @@ export function CartSheet() {
                 </p>
                 <div className="mt-2 flex items-center justify-between">
                   <QuantityStepper label={`Quantité de ${line.name}`} value={line.quantity} onChange={(q) => setQuantity(index, q)} min={1} />
-                  <button type="button" onClick={() => remove(index)} className="text-xs text-muted underline-offset-4 hover:text-fg hover:underline">
+                  <button type="button" onClick={() => remove(index)} className="inline-flex min-h-11 min-w-11 items-center justify-end text-xs text-muted underline-offset-4 hover:text-fg hover:underline">
                     Retirer
                   </button>
                 </div>

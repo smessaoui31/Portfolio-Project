@@ -31,7 +31,7 @@ export function NextEditionTeaser({ number, startsAt, serverNow }: { number: num
         <span className="font-display absolute inset-0 grid place-items-center text-6xl text-fg">?</span>
       </div>
       <div>
-        <p className="text-[11px] uppercase tracking-[0.18em] text-ember">Bientôt</p>
+        <p className="text-xs uppercase tracking-[0.18em] text-ember">Bientôt</p>
         <h2 id="prochaine" className="font-display mt-2 text-4xl md:text-5xl">
           Édition N°{String(number).padStart(2, "0")}
         </h2>
