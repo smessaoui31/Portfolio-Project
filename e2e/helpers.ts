@@ -87,6 +87,22 @@ export function makeAdmin(email: string, password: string) {
   });
 }
 
+/** Creates a verified customer account in the end-to-end database. */
+export function makeCustomer(email: string, password: string) {
+  execFileSync("npx", ["tsx", "--tsconfig", "tsconfig.json", "e2e/make-customer.ts", email, password], {
+    stdio: ["ignore", "ignore", "inherit"],
+    env: { ...process.env, ...testEnv },
+  });
+}
+
+/** A past edition and an open poll in the end-to-end database, as the home page shows them in production. */
+export function makeHomeExtras() {
+  execFileSync("npx", ["tsx", "--tsconfig", "tsconfig.json", "e2e/make-home-extras.ts"], {
+    stdio: ["ignore", "ignore", "inherit"],
+    env: { ...process.env, ...testEnv },
+  });
+}
+
 /** Current code of an authenticator app holding this Base32 secret. */
 export function totp(base32Secret: string): Promise<string> {
   return createOTP(base32.decode(base32Secret.toUpperCase())).totp();
