@@ -109,12 +109,12 @@ body {
   }
 }
 
-/* Leaves room for the fixed action bar on phones. */
+/* Leaves room for the fixed action bar on phones and tablets, below the footer. */
 .pb-action-bar {
   padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .pb-action-bar {
     padding-bottom: 0;
   }

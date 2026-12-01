@@ -10,7 +10,7 @@ import { MatchBanner } from "@/components/site/MatchBanner";
 export default async function SiteLayout({ children }: LayoutProps<"/">) {
   const session = await getSession();
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="pb-action-bar flex min-h-dvh flex-col">
       <a
         href="#contenu"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-fg focus:px-3 focus:py-2 focus:text-ember-ink"
@@ -20,7 +20,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       <MatchBanner />
       <Header />
       <ReferralCapture />
-      <main id="contenu" className="pb-action-bar flex-1">
+      <main id="contenu" className="flex-1">
         {children}
       </main>
       <Footer />
