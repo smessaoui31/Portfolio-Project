@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
 import { groupServiceWindows } from "@/domain/hours";
@@ -12,6 +13,7 @@ export async function Footer() {
     <footer className="border-t border-line bg-bg">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 md:grid-cols-[1.2fr_1fr_1fr] md:px-6">
         <div>
+          <Image src="/logo.png" alt="" width={136} height={96} className="mb-4 h-24 w-auto" />
           <p className="font-display text-3xl">{SITE.name}</p>
           <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted-2">
             Pizzeria au feu de bois tenue par deux frères. À emporter ou en livraison, commande en ligne.

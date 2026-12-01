@@ -39,9 +39,10 @@ export function EditionPoster({ product, edition }: { product: MenuProduct; edit
         </span>
       ) : null}
 
-      <div className="relative mx-auto grid max-w-6xl gap-6 px-4 pt-8 pb-10 md:grid-cols-[1.05fr_1fr] md:items-center md:gap-4 md:px-6 md:pt-14 md:pb-20">
+      <div className="relative mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_7rem] items-center gap-x-4 gap-y-6 px-4 pt-8 pb-10 md:grid-cols-[1.05fr_1fr] md:gap-4 md:px-6 md:pt-10 md:pb-20">
         <div className="relative z-10 md:order-1">
-          <p className="font-display text-sm tracking-[0.22em] text-ember md:text-base">
+          <p className="text-xs uppercase tracking-[0.12em] text-muted md:tracking-[0.18em]">En ce moment chez nous</p>
+          <p className="font-display mt-2 text-sm tracking-[0.22em] text-ember md:text-base">
             {edition ? (
               <>
                 Édition {edition.numberLabel} · <span className="md:hidden">{edition.monthsShort}</span>
@@ -51,15 +52,15 @@ export function EditionPoster({ product, edition }: { product: MenuProduct; edit
               "La favorite des frères"
             )}
           </p>
-          <h1
+          <h2
             id="affiche-titre"
-            className="font-display mt-3 text-[clamp(3.6rem,17vw,8.5rem)] [text-shadow:0_4px_30px_rgba(0,0,0,0.55)]"
+            className="font-display mt-3 text-[clamp(2.4rem,11vw,3rem)] [text-shadow:0_4px_30px_rgba(0,0,0,0.55)] md:text-[clamp(3.6rem,8vw,6.5rem)]"
           >
             {product.name}
-          </h1>
+          </h2>
         </div>
 
-        <div className="relative -mt-16 -mr-24 ml-auto w-[min(76vw,26rem)] md:order-2 md:row-span-2 md:mt-0 md:mr-0 md:w-full md:max-w-[34rem]">
+        <div className="relative w-28 md:order-2 md:row-span-2 md:w-full md:max-w-[34rem]">
           {product.imageUrl ? (
             <Image
               src={product.imageUrl}
@@ -67,7 +68,7 @@ export function EditionPoster({ product, edition }: { product: MenuProduct; edit
               width={640}
               height={640}
               priority
-              sizes="(min-width: 768px) 34rem, 76vw"
+              sizes="(min-width: 768px) 34rem, 7rem"
               className="spin-slow aspect-square w-full rounded-full object-cover shadow-[0_0_0_8px_var(--bg),0_0_90px_rgba(255,90,31,0.35)]"
             />
           ) : (
@@ -75,7 +76,7 @@ export function EditionPoster({ product, edition }: { product: MenuProduct; edit
           )}
         </div>
 
-        <div className="relative z-10 -mt-4 space-y-7 md:order-3 md:mt-0">
+        <div className="relative z-10 col-span-2 space-y-7 md:order-3 md:col-span-1">
           <div className="flex items-end justify-between gap-6 md:justify-start md:gap-10">
             <p className="max-w-xs text-[15px] leading-relaxed text-muted-2">{product.description}</p>
             <p className="font-display shrink-0 text-4xl tabular-nums">{formatEuros(product.unitPriceCents)}</p>
@@ -93,7 +94,7 @@ export function EditionPoster({ product, edition }: { product: MenuProduct; edit
             </div>
           ) : null}
 
-          <div className="hidden gap-3 md:flex">
+          <div className="hidden gap-3 lg:flex">
             <button
               type="button"
               onClick={() => openProduct(product)}

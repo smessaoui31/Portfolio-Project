@@ -25,7 +25,7 @@ export function CartSheet() {
       open={open}
       onOpenChange={setOpen}
       title="Ton panier"
-      description={count > 0 ? `${count} article${count > 1 ? "s" : ""}` : "Il est vide pour l'instant."}
+      description={count > 0 ? `${count} article${count > 1 ? "s" : ""}` : "Rien pour l'instant. Choisis tes pizzas, on s'occupe du feu."}
       footer={
         count > 0 ? (
           <div className="space-y-3">
@@ -50,7 +50,7 @@ export function CartSheet() {
       }
     >
       {count === 0 ? (
-        <p className="py-10 text-center text-muted-2">Choisis une pizza, elle sort du four en 15 minutes.</p>
+        <p className="py-10 text-center text-muted-2">Elles sortent du four en 15 minutes.</p>
       ) : (
         <ul className="divide-y divide-line">
           {lines.map((line, index) => (

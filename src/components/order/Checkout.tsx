@@ -62,7 +62,7 @@ export function Checkout({
   if (cartCount(lines) === 0 && !pending) {
     return (
       <div className="rounded-3xl border border-line-2 p-8 text-center">
-        <p className="text-muted-2">Ton panier est vide.</p>
+        <p className="text-muted-2">Ton panier est vide. Choisis tes pizzas, on s&apos;occupe du feu.</p>
         <Link href="/carte" className={buttonClasses("primary", "lg", "mt-6")}>
           Voir la carte
         </Link>

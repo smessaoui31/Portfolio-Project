@@ -33,7 +33,7 @@ export function Header() {
     <header className="sticky top-0 z-30 border-b border-line/80 bg-bg/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 md:px-6">
         <Link href="/" className="flex min-h-11 shrink-0 items-center" aria-label={`${SITE.name}, accueil`}>
-          <Image src="/logo.png" alt="" width={102} height={72} priority className="h-9 w-auto" />
+          <Image src="/logo-bandeau.png" alt="" width={1400} height={259} priority className="h-6 w-auto min-[380px]:h-7 md:h-8" />
         </Link>
 
         <nav aria-label="Navigation principale" className="ml-2 hidden items-center gap-1 md:flex">
@@ -50,7 +50,7 @@ export function Header() {
         </nav>
 
         <div className="ml-auto flex items-center gap-1.5">
-          <Link href="/carte" className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm text-muted-2 hover:text-fg md:hidden">
+          <Link href="/carte" className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm whitespace-nowrap text-muted-2 hover:text-fg md:hidden">
             La carte
           </Link>
           <a

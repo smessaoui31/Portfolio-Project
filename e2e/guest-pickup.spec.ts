@@ -3,7 +3,8 @@ import { checkoutPickupAtCounter, openCart } from "./helpers";
 
 test("a guest orders the pizza of the moment for pickup and pays at the counter", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("La pizza de mémé");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Salut, c'est les frères.");
+  await expect(page.getByRole("heading", { level: 2, name: "La pizza de mémé" })).toBeVisible();
   await expect(page.getByText("Disparaît dans")).toBeVisible();
 
   await page.getByRole("button", { name: /^Commander/ }).first().click();

@@ -7,6 +7,7 @@ import { MenuPreview } from "@/components/home/MenuPreview";
 import { ProductSheetProvider } from "@/components/home/ProductSheetProvider";
 import { ReorderCard } from "@/components/home/ReorderCard";
 import { VisitInfo } from "@/components/home/VisitInfo";
+import { Welcome } from "@/components/home/Welcome";
 import { editionLabel, editionProgress } from "@/domain/editions";
 import { groupServiceWindows } from "@/domain/hours";
 import { categoryAnchor } from "@/lib/anchors";
@@ -15,7 +16,7 @@ import { getSession } from "@/lib/session";
 import { getHomeData, getMenu } from "@/server/catalog";
 import { getLoyaltySummary } from "@/server/loyalty";
 import { getLastAccountOrderSummary } from "@/server/reorder";
-import { getServiceWindows, getSettings } from "@/server/settings";
+import { getClosures, getServiceWindows, getSettings } from "@/server/settings";
 import { NextEditionTeaser } from "@/components/home/NextEditionTeaser";
 import { PollCard } from "@/components/home/PollCard";
 import { getPollView } from "@/server/polls";
@@ -23,10 +24,11 @@ import { getPollView } from "@/server/polls";
 export default async function HomePage() {
   await connection();
   const at = now();
-  const [home, menu, windows, session, settings] = await Promise.all([
+  const [home, menu, windows, closures, session, settings] = await Promise.all([
     getHomeData(at),
     getMenu(at),
     getServiceWindows(),
+    getClosures(),
     getSession(),
     getSettings(),
   ]);
@@ -55,6 +57,7 @@ export default async function HomePage() {
 
   return (
     <ProductSheetProvider>
+      <Welcome firstName={session?.user.name ?? null} hours={windows} closures={closures} serverNow={at} />
       <ReorderCard account={lastAccountOrder} />
       {product ? <EditionPoster product={product} edition={poster} /> : null}
 

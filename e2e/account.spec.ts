@@ -47,6 +47,8 @@ test("an account with 10 stamps gets a free pizza", async ({ page }) => {
 
   await signIn(page, EMAIL, PASSWORD);
   await expect(page.getByText("Ta pizza offerte t'attend")).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Salut Inès, c'est les frères.");
 
   await addFromMenu(page, "Margarita", 1);
   await page.goto("/commande");

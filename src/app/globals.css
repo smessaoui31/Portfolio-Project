@@ -75,6 +75,79 @@ body {
 }
 
 /*
+ * Pencil oven of the home page: flames that sway, a breathing glow, smoke rising from the chimney.
+ * Only transform, opacity and the stroke dash move; the reduced-motion rule below stops them.
+ */
+@keyframes oven-flicker {
+  0%,
+  100% {
+    transform: scaleY(1) skewX(0deg);
+  }
+  25% {
+    transform: scaleY(1.07) skewX(-2deg);
+  }
+  55% {
+    transform: scaleY(0.93) skewX(2deg);
+  }
+  80% {
+    transform: scaleY(1.04) skewX(-1deg);
+  }
+}
+
+@keyframes oven-glow {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes oven-smoke {
+  from {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.4;
+  }
+  to {
+    stroke-dashoffset: -60;
+    opacity: 0;
+  }
+}
+
+.oven-flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: oven-flicker 1.6s ease-in-out infinite;
+}
+
+.oven-flame-b {
+  animation-duration: 1.25s;
+  animation-delay: -0.4s;
+}
+
+.oven-flame-c {
+  animation-duration: 1.9s;
+  animation-delay: -0.9s;
+}
+
+.oven-glow {
+  animation: oven-glow 2.4s ease-in-out infinite;
+}
+
+.oven-smoke {
+  stroke-dasharray: 6 9;
+  animation: oven-smoke 4s linear infinite;
+}
+
+.oven-smoke-b {
+  animation-delay: -2s;
+}
+
+/*
  * Press feedback: whatever you tap sinks a little and springs back.
  * Only the `scale` property is used, so Motion (which drives `transform`) is never fought.
  */
