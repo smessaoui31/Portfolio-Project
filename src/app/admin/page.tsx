@@ -31,7 +31,7 @@ export default async function AdminDashboard() {
   return (
     <>
       <PageTitle title="Tableau de bord">
-        <Link href="/admin/commandes" className="rounded-xl bg-ember px-4 py-2 text-sm font-bold text-ember-ink">
+        <Link href="/admin/commandes" className="rounded-xl bg-ember px-4 py-2 text-sm font-bold text-ember-ink max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center">
           Commandes du jour
         </Link>
       </PageTitle>

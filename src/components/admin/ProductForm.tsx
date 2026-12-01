@@ -131,11 +131,11 @@ export function ProductForm({
         </Field>
         <fieldset className="space-y-2 rounded-2xl border border-line p-4 text-sm">
           <legend className="px-1 text-xs uppercase tracking-[0.12em] text-muted">Options</legend>
-          <label className="flex items-center gap-2">
+          <label className="flex items-center gap-2 max-md:min-h-11 max-md:min-w-11">
             <input type="checkbox" className="accent-[var(--ember)]" checked={v.isAvailable} onChange={(e) => set("isAvailable", e.target.checked)} />
             Disponible à la commande
           </label>
-          <label className="flex items-center gap-2">
+          <label className="flex items-center gap-2 max-md:min-h-11 max-md:min-w-11">
             <input type="checkbox" className="accent-[var(--ember)]" checked={v.isEditionOnly} onChange={(e) => set("isEditionOnly", e.target.checked)} />
             Réservé à une édition (commandable seulement pendant son édition)
           </label>
@@ -145,7 +145,7 @@ export function ProductForm({
             <legend className="px-1 text-xs uppercase tracking-[0.12em] text-muted">Suppléments proposés</legend>
             <div className="grid gap-2 sm:grid-cols-2">
               {supplements.map((s) => (
-                <label key={s.id} className="flex items-center gap-2 text-sm">
+                <label key={s.id} className="flex items-center gap-2 text-sm max-md:min-h-11 max-md:min-w-11">
                   <input
                     type="checkbox"
                     className="accent-[var(--ember)]"
@@ -184,13 +184,13 @@ export function ProductForm({
                 onChange={(e) => setSlots(v.optionGroups.map((s, i) => (i === index ? { ...s, label: e.target.value } : s)))}
                 className="!w-40"
               />
-              <button type="button" aria-label="Monter" className="px-1 text-muted-2 hover:text-fg" onClick={() => moveSlot(index, -1)}>
+              <button type="button" aria-label="Monter" className="px-1 text-muted-2 hover:text-fg max-md:inline-grid max-md:size-11 max-md:place-items-center" onClick={() => moveSlot(index, -1)}>
                 ↑
               </button>
-              <button type="button" aria-label="Descendre" className="px-1 text-muted-2 hover:text-fg" onClick={() => moveSlot(index, 1)}>
+              <button type="button" aria-label="Descendre" className="px-1 text-muted-2 hover:text-fg max-md:inline-grid max-md:size-11 max-md:place-items-center" onClick={() => moveSlot(index, 1)}>
                 ↓
               </button>
-              <button type="button" className="text-xs text-muted-2 hover:text-danger" onClick={() => setSlots(v.optionGroups.filter((_, i) => i !== index))}>
+              <button type="button" className="text-xs text-muted-2 hover:text-danger max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center" onClick={() => setSlots(v.optionGroups.filter((_, i) => i !== index))}>
                 Retirer
               </button>
             </div>
@@ -198,7 +198,7 @@ export function ProductForm({
           {groups.length > 0 ? (
             <button
               type="button"
-              className="text-sm text-muted-2 underline-offset-4 hover:text-fg hover:underline"
+              className="text-sm text-muted-2 underline-offset-4 hover:text-fg hover:underline max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center"
               onClick={() => setSlots([...v.optionGroups, { groupId: groups[0].id, label: "" }])}
             >
               + Ajouter un choix

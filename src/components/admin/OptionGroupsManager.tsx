@@ -83,31 +83,31 @@ function GroupEditor({ group, onDone }: { group: AdminOptionGroup | null; onDone
           <li key={option.id ?? `new-${index}`} className="flex flex-wrap items-center gap-2 px-3 py-2">
             <Input aria-label={`Option ${index + 1}`} value={option.name} onChange={(e) => update(index, { name: e.target.value })} className="!w-auto flex-1" required />
             <Input aria-label={`Prix de l'option ${index + 1}`} inputMode="decimal" value={option.price} onChange={(e) => update(index, { price: e.target.value })} className="!w-20 text-right" />
-            <label className="flex items-center gap-1 text-xs text-muted-2">
+            <label className="flex items-center gap-1 text-xs text-muted-2 max-md:min-h-11 max-md:min-w-11">
               <input type="checkbox" className="accent-[var(--ember)]" checked={option.isActive} onChange={(e) => update(index, { isActive: e.target.checked })} />
               Actif
             </label>
-            <button type="button" aria-label="Monter" className="px-1 text-muted-2 hover:text-fg" onClick={() => move(index, -1)}>
+            <button type="button" aria-label="Monter" className="px-1 text-muted-2 hover:text-fg max-md:inline-grid max-md:size-11 max-md:place-items-center" onClick={() => move(index, -1)}>
               ↑
             </button>
-            <button type="button" aria-label="Descendre" className="px-1 text-muted-2 hover:text-fg" onClick={() => move(index, 1)}>
+            <button type="button" aria-label="Descendre" className="px-1 text-muted-2 hover:text-fg max-md:inline-grid max-md:size-11 max-md:place-items-center" onClick={() => move(index, 1)}>
               ↓
             </button>
-            <button type="button" className="text-xs text-muted-2 hover:text-danger" onClick={() => setOptions((list) => list.filter((_, i) => i !== index))}>
+            <button type="button" className="text-xs text-muted-2 hover:text-danger max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center" onClick={() => setOptions((list) => list.filter((_, i) => i !== index))}>
               Retirer
             </button>
           </li>
         ))}
       </ul>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className="text-sm text-muted-2 underline-offset-4 hover:text-fg hover:underline" onClick={() => setOptions((list) => [...list, { name: "", price: "0,00", isActive: true }])}>
+        <button type="button" className="text-sm text-muted-2 underline-offset-4 hover:text-fg hover:underline max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center" onClick={() => setOptions((list) => [...list, { name: "", price: "0,00", isActive: true }])}>
           + Ajouter une option
         </button>
         <span className="flex-1" />
         {group ? (
           <button
             type="button"
-            className="text-sm text-muted-2 hover:text-danger"
+            className="text-sm text-muted-2 hover:text-danger max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center"
             onClick={async () => {
               if (!window.confirm(`Supprimer le groupe ${group.name} ?`)) return;
               const result = await deleteOptionGroupAction(group.id);

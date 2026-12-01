@@ -17,7 +17,7 @@ export default async function AdminProductsPage() {
   return (
     <>
       <PageTitle title="Produits">
-        <Link href="/admin/produits/nouveau" className="rounded-xl bg-ember px-4 py-2 text-sm font-bold text-ember-ink">
+        <Link href="/admin/produits/nouveau" className="rounded-xl bg-ember px-4 py-2 text-sm font-bold text-ember-ink max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center">
           Nouveau produit
         </Link>
       </PageTitle>

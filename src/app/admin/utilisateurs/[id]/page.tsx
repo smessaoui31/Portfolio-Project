@@ -20,7 +20,7 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/utilis
   if (!user) notFound();
   return (
     <div className="max-w-4xl">
-      <Link href="/admin/utilisateurs" className="text-sm text-muted-2 hover:text-fg">
+      <Link href="/admin/utilisateurs" className="text-sm text-muted-2 hover:text-fg max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center">
         ← Utilisateurs
       </Link>
       <h1 className="font-display mt-4 text-5xl">{user.name}</h1>

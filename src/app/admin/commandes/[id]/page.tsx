@@ -28,7 +28,7 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/comma
 
   return (
     <div className="max-w-4xl">
-      <Link href="/admin/commandes" className="text-sm text-muted-2 hover:text-fg">
+      <Link href="/admin/commandes" className="text-sm text-muted-2 hover:text-fg max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center">
         ← Commandes
       </Link>
       <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
@@ -43,7 +43,7 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/comma
           {toCollect ? <span className="rounded-full bg-ember px-3 py-1 text-sm font-bold text-ember-ink">À ENCAISSER</span> : null}
           {toRefund ? <span className="rounded-full bg-danger px-3 py-1 text-sm font-bold text-ember-ink">À REMBOURSER</span> : null}
           <StatusBadge status={order.status} />
-          <Link href={`/admin/commandes/${order.id}/ticket`} target="_blank" className="rounded-xl border border-line-2 px-3 py-2 text-sm">
+          <Link href={`/admin/commandes/${order.id}/ticket`} target="_blank" className="rounded-xl border border-line-2 px-3 py-2 text-sm max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center">
             Imprimer le ticket
           </Link>
         </div>
@@ -98,7 +98,7 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/comma
         <div className="space-y-4">
           <Card title="Client">
             <p className="font-semibold">{order.customerFirstName}</p>
-            <a href={`tel:${order.customerPhone}`} className="block text-sm text-ember">
+            <a href={`tel:${order.customerPhone}`} className="block text-sm text-ember max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center">
               {order.customerPhone}
             </a>
             <p className="text-sm text-muted-2">{order.customerEmail}</p>

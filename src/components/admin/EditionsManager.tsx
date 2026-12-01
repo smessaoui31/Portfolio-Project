@@ -65,13 +65,13 @@ export function EditionsManager({ editions, products }: { editions: EditionRow[]
             <span className={`rounded-full border px-2.5 py-0.5 text-xs ${e.state === "current" ? "border-ember text-ember" : "border-line-2 text-muted-2"}`}>
               {STATE_LABEL[e.state]}
             </span>
-            <button type="button" className="text-sm text-muted-2 hover:text-fg" onClick={() => edit(e)}>
+            <button type="button" className="text-sm text-muted-2 hover:text-fg max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center" onClick={() => edit(e)}>
               Modifier
             </button>
             {e.orders === 0 ? (
               <button
                 type="button"
-                className="text-sm text-muted-2 hover:text-danger"
+                className="text-sm text-muted-2 hover:text-danger max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center"
                 onClick={async () => {
                   if (!window.confirm(`Supprimer l'édition n°${e.number} ?`)) return;
                   const r = await deleteEditionAction(e.id);

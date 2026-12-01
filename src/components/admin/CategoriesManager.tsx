@@ -49,13 +49,13 @@ export function CategoriesManager({ categories }: { categories: Category[] }) {
         {categories.map((c, i) => (
           <li key={c.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
             <div className="flex flex-col">
-              <button type="button" aria-label={`Monter ${c.name}`} className="text-muted hover:text-fg disabled:opacity-20" disabled={i === 0} onClick={() => move(i, -1)}>
+              <button type="button" aria-label={`Monter ${c.name}`} className="text-muted hover:text-fg disabled:opacity-20 max-md:inline-grid max-md:size-11 max-md:place-items-center" disabled={i === 0} onClick={() => move(i, -1)}>
                 ▲
               </button>
               <button
                 type="button"
                 aria-label={`Descendre ${c.name}`}
-                className="text-muted hover:text-fg disabled:opacity-20"
+                className="text-muted hover:text-fg disabled:opacity-20 max-md:inline-grid max-md:size-11 max-md:place-items-center"
                 disabled={i === categories.length - 1}
                 onClick={() => move(i, 1)}
               >
@@ -68,7 +68,7 @@ export function CategoriesManager({ categories }: { categories: Category[] }) {
                 {c.products} produit{c.products > 1 ? "s" : ""}
               </span>
             </span>
-            <label className="flex items-center gap-2 text-sm text-muted-2">
+            <label className="flex items-center gap-2 text-sm text-muted-2 max-md:min-h-11 max-md:min-w-11">
               <input
                 type="checkbox"
                 className="accent-[var(--ember)]"
@@ -77,7 +77,7 @@ export function CategoriesManager({ categories }: { categories: Category[] }) {
               />
               Pizzas (tampons, offerte, éditions)
             </label>
-            <label className="flex items-center gap-2 text-sm text-muted-2">
+            <label className="flex items-center gap-2 text-sm text-muted-2 max-md:min-h-11 max-md:min-w-11">
               <input
                 type="checkbox"
                 className="accent-[var(--ember)]"
@@ -88,7 +88,7 @@ export function CategoriesManager({ categories }: { categories: Category[] }) {
             </label>
             <button
               type="button"
-              className="text-sm text-muted-2 hover:text-danger"
+              className="text-sm text-muted-2 hover:text-danger max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center"
               onClick={() => window.confirm(`Supprimer ${c.name} ?`) && run(() => deleteCategoryAction(c.id))}
             >
               Supprimer
@@ -99,11 +99,11 @@ export function CategoriesManager({ categories }: { categories: Category[] }) {
       {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
       <form onSubmit={add} className="flex flex-wrap items-center gap-3 rounded-2xl border border-line p-4">
         <Input aria-label="Nouvelle catégorie" placeholder="Nouvelle catégorie" value={name} onChange={(e) => setName(e.target.value)} className="!w-auto flex-1" required />
-        <label className="flex items-center gap-2 text-sm text-muted-2">
+        <label className="flex items-center gap-2 text-sm text-muted-2 max-md:min-h-11 max-md:min-w-11">
           <input type="checkbox" className="accent-[var(--ember)]" checked={isPizza} onChange={(e) => setIsPizza(e.target.checked)} />
           Pizzas
         </label>
-        <label className="flex items-center gap-2 text-sm text-muted-2">
+        <label className="flex items-center gap-2 text-sm text-muted-2 max-md:min-h-11 max-md:min-w-11">
           <input type="checkbox" className="accent-[var(--ember)]" checked={isMenu} onChange={(e) => setIsMenu(e.target.checked)} />
           Menus
         </label>

@@ -65,7 +65,7 @@ export function NewOrderAlert() {
             return !on;
           });
         }}
-        className="rounded-full border border-line-2 px-3 py-1 text-xs text-muted-2 transition hover:text-fg aria-pressed:border-ok aria-pressed:text-ok"
+        className="rounded-full border border-line-2 px-3 py-1 text-xs text-muted-2 transition hover:text-fg aria-pressed:border-ok aria-pressed:text-ok max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center"
       >
         {soundOn ? "Son activé" : "Activer le son"}
       </button>

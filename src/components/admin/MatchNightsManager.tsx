@@ -41,7 +41,7 @@ export function MatchNightsManager({ nights }: { nights: { id: string; date: str
             </span>
             <button
               type="button"
-              className="text-sm text-muted-2 hover:text-danger"
+              className="text-sm text-muted-2 hover:text-danger max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center"
               onClick={async () => {
                 if (!window.confirm(`Supprimer la soirée « ${n.title} » ?`)) return;
                 await deleteMatchNightAction(n.id);

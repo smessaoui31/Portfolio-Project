@@ -14,7 +14,7 @@ export function OrdersFilters({ date }: { date: string }) {
     router.replace(`${pathname}?${next.toString()}`);
   }
 
-  const select = "rounded-xl border border-line-2 bg-surface px-3 py-2 text-sm";
+  const select = "rounded-xl border border-line-2 bg-surface px-3 py-2 text-sm max-md:min-h-11";
   return (
     <div className="flex flex-wrap items-center gap-2">
       <label className="sr-only" htmlFor="jour">
@@ -29,7 +29,7 @@ export function OrdersFilters({ date }: { date: string }) {
         <option value="PICKUP">À emporter</option>
         <option value="DELIVERY">Livraison</option>
       </select>
-      <label className="flex items-center gap-2 rounded-xl border border-line-2 px-3 py-2 text-sm">
+      <label className="flex items-center gap-2 rounded-xl border border-line-2 px-3 py-2 text-sm max-md:min-h-11 max-md:min-w-11">
         <input
           type="checkbox"
           className="accent-[var(--ember)]"

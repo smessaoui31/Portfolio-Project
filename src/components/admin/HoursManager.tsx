@@ -47,10 +47,10 @@ export function HoursManager({ windows, closures }: { windows: ServiceWindowLike
                   {rows.map((w, i) =>
                     w.weekday === weekday ? (
                       <span key={i} className="flex items-center gap-1 rounded-xl border border-line-2 px-2 py-1">
-                        <input aria-label={`${label}, ouverture`} type="time" value={w.opensAt} onChange={(e) => update(i, { opensAt: e.target.value })} className="bg-transparent text-sm [color-scheme:dark]" />
+                        <input aria-label={`${label}, ouverture`} type="time" value={w.opensAt} onChange={(e) => update(i, { opensAt: e.target.value })} className="bg-transparent text-sm [color-scheme:dark] max-md:min-h-11" />
                         <span className="text-muted">–</span>
-                        <input aria-label={`${label}, fermeture`} type="time" value={w.closesAt} onChange={(e) => update(i, { closesAt: e.target.value })} className="bg-transparent text-sm [color-scheme:dark]" />
-                        <button type="button" aria-label="Retirer ce service" className="ml-1 text-muted hover:text-danger" onClick={() => setRows((r) => r.filter((_, j) => j !== i))}>
+                        <input aria-label={`${label}, fermeture`} type="time" value={w.closesAt} onChange={(e) => update(i, { closesAt: e.target.value })} className="bg-transparent text-sm [color-scheme:dark] max-md:min-h-11" />
+                        <button type="button" aria-label="Retirer ce service" className="ml-1 text-muted hover:text-danger max-md:inline-grid max-md:size-11 max-md:place-items-center" onClick={() => setRows((r) => r.filter((_, j) => j !== i))}>
                           ×
                         </button>
                       </span>
@@ -58,7 +58,7 @@ export function HoursManager({ windows, closures }: { windows: ServiceWindowLike
                   )}
                   {!rows.some((w) => w.weekday === weekday) ? <span className="py-1 text-sm text-muted">Fermé</span> : null}
                 </div>
-                <button type="button" className="text-sm text-muted-2 hover:text-fg" onClick={() => setRows((r) => [...r, { weekday, opensAt: "18:00", closesAt: "22:00" }])}>
+                <button type="button" className="text-sm text-muted-2 hover:text-fg max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center" onClick={() => setRows((r) => [...r, { weekday, opensAt: "18:00", closesAt: "22:00" }])}>
                   + service
                 </button>
               </div>
@@ -88,7 +88,7 @@ export function HoursManager({ windows, closures }: { windows: ServiceWindowLike
               </span>
               <button
                 type="button"
-                className="text-muted-2 hover:text-danger"
+                className="text-muted-2 hover:text-danger max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center"
                 onClick={async () => {
                   await removeClosureAction(c.date);
                   router.refresh();

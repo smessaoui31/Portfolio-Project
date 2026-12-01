@@ -57,7 +57,7 @@ export default async function AdminProductPage({ params }: PageProps<"/admin/pro
 
   return (
     <>
-      <Link href="/admin/produits" className="text-sm text-muted-2 hover:text-fg">
+      <Link href="/admin/produits" className="text-sm text-muted-2 hover:text-fg max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center">
         ← Produits
       </Link>
       <h1 className="font-display mt-4 mb-8 text-5xl">{id === "nouveau" ? "Nouveau produit" : initial.name}</h1>

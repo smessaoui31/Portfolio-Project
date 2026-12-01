@@ -190,7 +190,7 @@ function MoreActions({
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={toggle}
-        className="rounded-full border border-line px-3 py-1 text-lg leading-none hover:bg-surface-2"
+        className="rounded-full border border-line px-3 py-1 text-lg leading-none hover:bg-surface-2 max-md:inline-grid max-md:size-11 max-md:place-items-center"
       >
         ···
       </button>

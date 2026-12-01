@@ -55,7 +55,7 @@ export function ZonesManager({ zones }: { zones: Zone[] }) {
             </div>
             <button
               type="button"
-              className="text-sm text-muted-2 hover:text-fg"
+              className="text-sm text-muted-2 hover:text-fg max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center"
               onClick={() => {
                 setEditing(z.id);
                 setForm({ name: z.name, postalCodes: z.postalCodes.join(", "), fee: euros(z.feeCents), min: euros(z.minOrderCents), isActive: z.isActive });
@@ -65,7 +65,7 @@ export function ZonesManager({ zones }: { zones: Zone[] }) {
             </button>
             <button
               type="button"
-              className="text-sm text-muted-2 hover:text-danger"
+              className="text-sm text-muted-2 hover:text-danger max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center"
               onClick={async () => {
                 if (!window.confirm(`Supprimer la zone ${z.name} ?`)) return;
                 await deleteZoneAction(z.id);
@@ -87,7 +87,7 @@ export function ZonesManager({ zones }: { zones: Zone[] }) {
           <Field label="Frais (€)">{(p) => <Input {...p} inputMode="decimal" value={form.fee} onChange={(e) => setForm({ ...form, fee: e.target.value })} required />}</Field>
           <Field label="Minimum (€)">{(p) => <Input {...p} inputMode="decimal" value={form.min} onChange={(e) => setForm({ ...form, min: e.target.value })} required />}</Field>
         </div>
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex items-center gap-2 text-sm max-md:min-h-11 max-md:min-w-11">
           <input type="checkbox" className="accent-[var(--ember)]" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} />
           Zone active
         </label>

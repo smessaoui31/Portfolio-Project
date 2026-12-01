@@ -66,7 +66,7 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
                 <span className="hidden font-semibold tabular-nums md:block">{formatEuros(o.totalCents)}</span>
                 <StatusBadge status={o.status} />
               </Link>
-              <Link href={`/admin/commandes/${o.id}/ticket`} target="_blank" aria-label={`Imprimer le ticket n°${String(o.number).padStart(4, "0")}`} className="mx-4 mb-3 shrink-0 self-end rounded-full border border-line px-3 py-1.5 text-sm font-semibold transition hover:bg-surface md:mb-0 md:self-auto">
+              <Link href={`/admin/commandes/${o.id}/ticket`} target="_blank" aria-label={`Imprimer le ticket n°${String(o.number).padStart(4, "0")}`} className="mx-4 mb-3 shrink-0 self-end rounded-full border border-line px-3 py-1.5 text-sm font-semibold transition hover:bg-surface md:mb-0 md:self-auto max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center">
                 Imprimer
               </Link>
             </li>

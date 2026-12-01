@@ -72,13 +72,13 @@ function Row({ supplement, onDone }: { supplement: Supplement; onDone: (message:
         className="!w-24 text-right"
       />
       <FamilySelect label={`Famille de ${supplement.name}`} value={supplement.family} onChange={(family) => save({ family })} />
-      <label className="flex items-center gap-2 text-sm text-muted-2">
+      <label className="flex items-center gap-2 text-sm text-muted-2 max-md:min-h-11 max-md:min-w-11">
         <input type="checkbox" className="accent-[var(--ember)]" checked={supplement.isActive} onChange={(e) => save({ isActive: e.target.checked })} />
         Actif
       </label>
       <button
         type="button"
-        className="text-sm text-muted-2 hover:text-danger"
+        className="text-sm text-muted-2 hover:text-danger max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center"
         onClick={async () => {
           if (!window.confirm(`Supprimer ${supplement.name} ?`)) return;
           const result = await deleteSupplementAction(supplement.id);

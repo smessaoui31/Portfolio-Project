@@ -93,7 +93,7 @@ export function PollsManager({ polls }: { polls: AdminPoll[] }) {
               </ul>
               <button
                 type="button"
-                className="mt-3 text-sm text-muted-2 hover:text-danger"
+                className="mt-3 text-sm text-muted-2 hover:text-danger max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center"
                 onClick={async () => {
                   if (!window.confirm(`Supprimer le vote « ${poll.title} » ?`)) return;
                   await deletePollAction(poll.id);
