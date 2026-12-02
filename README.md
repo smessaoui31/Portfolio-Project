@@ -137,11 +137,13 @@ OFRERO_NOW=2027-01-05T18:00:00Z npm run dev
 ## Paiement Stripe en local
 
 1. Mets les clés de test dans `.env` : `STRIPE_SECRET_KEY` et `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`.
-2. Transfère les webhooks avec la CLI Stripe, puis copie le secret qu'elle affiche dans `STRIPE_WEBHOOK_SECRET` :
+2. Transfère les webhooks avec la CLI Stripe, puis copie le secret qu'elle affiche dans `STRIPE_WEBHOOK_SECRET`. Depuis la version 1.55, la CLI exige la liste des événements :
 
    ```bash
-   stripe listen --forward-to localhost:3000/api/stripe/webhook
+   stripe listen --events payment_intent.succeeded,payment_intent.canceled,charge.refunded,refund.failed --forward-to localhost:3000/api/stripe/webhook
    ```
+
+   La CLI doit écouter le même compte Stripe que les clés de `.env`. Sinon aucun événement n'arrive, et rien ne le signale : le paiement réussi reste confirmé au retour sur la page de suivi, mais les annulations et les paiements tardifs ne sont plus traités. Si `stripe login` t'a connecté à un autre compte ou bac à sable, donne-lui la clé du site avec la variable `STRIPE_API_KEY`, pour `stripe listen` comme pour `stripe listen --print-secret`.
 
 3. Paie avec la carte `4242 4242 4242 4242`. La commande passe à « Reçue » quand le webhook arrive.
 
@@ -191,7 +193,7 @@ Avant le premier lancement des tests de bout en bout, installe Chromium :
 npx playwright install chromium
 ```
 
-Le paiement Stripe réel n'est testé qu'avec `E2E_STRIPE=1`, des clés de test dans `.env.test` et `stripe listen` actif. Les tests vident et remplissent à nouveau la base `ofrero_test`, jamais `ofrero`.
+Le paiement Stripe réel n'est testé qu'avec `E2E_STRIPE=1`, des clés de test dans `.env.test` (avec le secret de `stripe listen` dans `STRIPE_WEBHOOK_SECRET`) et `stripe listen` actif vers le port des tests : `localhost:3100/api/stripe/webhook`, ou le port donné par `E2E_PORT`. Les tests vident et remplissent à nouveau la base `ofrero_test`, jamais `ofrero`.
 
 ## Déploiement
 
@@ -208,8 +210,8 @@ Le site est prévu pour Vercel, avec une base PostgreSQL hébergée (Neon, Supab
    npm run db:seed
    ```
 
-3. Dans le tableau de bord Stripe, crée un webhook vers `https://<domaine>/api/stripe/webhook` avec les événements `payment_intent.succeeded` et `payment_intent.canceled`, puis copie son secret dans `STRIPE_WEBHOOK_SECRET`.
-   Pour Apple Pay et Google Pay : active-les dans Stripe (Paramètres > Moyens de paiement), puis enregistre le domaine du site (Paramètres > Domaines de paiement). Les boutons n'apparaissent qu'ensuite, et seulement sur les appareils qui les proposent.
+3. Dans le tableau de bord Stripe, crée un webhook vers `https://<domaine>/api/stripe/webhook` avec les événements `payment_intent.succeeded`, `payment_intent.canceled`, `charge.refunded` et `refund.failed`, puis copie son secret dans `STRIPE_WEBHOOK_SECRET`.
+   Le site n'accepte que la carte : les autres moyens activés dans Stripe (Klarna, Bancontact…) ne s'affichent pas. Pour Apple Pay et Google Pay, qui passent par la carte : active-les dans Stripe (Paramètres > Moyens de paiement), puis enregistre le domaine du site (Paramètres > Domaines de paiement). Les boutons n'apparaissent qu'ensuite, et seulement sur les appareils qui les proposent.
 4. Pour envoyer de vrais e-mails, ajoute `RESEND_API_KEY` et un `EMAIL_FROM` dont le domaine est vérifié chez Resend.
 5. À chaque nouvelle version, avant de la servir : applique les migrations, puis réinstalle les dépendances (cela régénère le client Prisma) et reconstruis le site. Sinon le serveur peut échouer avec « Unknown argument printedAt ».
 

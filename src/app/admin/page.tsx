@@ -44,7 +44,7 @@ export default async function AdminDashboard() {
       </div>
       {refunds > 0 ? (
         <Link href="/admin/commandes?toutes=1" className="mt-4 block rounded-2xl border border-danger/50 bg-danger/10 p-4 text-sm text-danger">
-          {refunds} commande{refunds > 1 ? "s" : ""} payée{refunds > 1 ? "s" : ""} en ligne puis annulée{refunds > 1 ? "s" : ""} : à rembourser depuis Stripe.
+          {refunds} commande{refunds > 1 ? "s" : ""} payée{refunds > 1 ? "s" : ""} en ligne puis annulée{refunds > 1 ? "s" : ""} : à rembourser.
         </Link>
       ) : null}
       <div className="mt-6 grid gap-4 lg:grid-cols-[2fr_1fr]">

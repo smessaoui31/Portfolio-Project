@@ -9,8 +9,11 @@ import {
   getTracking,
   handleStripeEvent,
   markRefunded,
+  refundOrder,
   refundPending,
+  settleRefundByHand,
 } from "./lifecycle";
+import { formatEuros } from "@/lib/money";
 import { placeOrder } from "./orders";
 import { resetDb } from "./test/db";
 import { makeOrder, makeUser } from "./test/fixtures";
@@ -23,7 +26,14 @@ vi.mock("@/lib/email", () => ({
   },
 }));
 let intentCounter = 0;
-const stripeCalls = vi.hoisted(() => ({ cancelled: [] as string[], status: "requires_payment_method" }));
+const stripeCalls = vi.hoisted(() => ({
+  cancelled: [] as string[],
+  status: "requires_payment_method",
+  refunds: [] as string[],
+  /** Answers of the next refunds, in order; "REFUNDED" once empty. "THROW" stands for Stripe being unreachable. */
+  refundOutcomes: [] as string[],
+  beforeRefund: null as null | ((intentId: string) => Promise<void>),
+}));
 vi.mock("@/server/payments", () => ({
   isOnlinePaymentEnabled: () => true,
   createPaymentIntent: async () => ({ intentId: `pi_lifecycle_${++intentCounter}`, clientSecret: "cs_test" }),
@@ -31,6 +41,13 @@ vi.mock("@/server/payments", () => ({
     stripeCalls.cancelled.push(id);
   },
   retrievePaymentIntentStatus: async () => stripeCalls.status,
+  refundPayment: async (intentId: string) => {
+    stripeCalls.refunds.push(intentId);
+    await stripeCalls.beforeRefund?.(intentId);
+    const outcome = stripeCalls.refundOutcomes.shift() ?? "REFUNDED";
+    if (outcome === "THROW") throw new Error("Stripe unreachable");
+    return outcome;
+  },
 }));
 
 const NOW = new Date("2026-11-19T18:02:00Z");
@@ -45,6 +62,11 @@ async function medium(productId: string) {
 
 
 const event = (type: string, id: string) => ({ type, data: { object: { id } } }) as unknown as Stripe.Event;
+type IntentRef = string | { id: string } | null;
+const chargeRefunded = (intent: IntentRef, refunded = true) =>
+  ({ type: "charge.refunded", data: { object: { id: "ch_1", payment_intent: intent, refunded } } }) as unknown as Stripe.Event;
+const refundFailed = (intent: IntentRef) =>
+  ({ type: "refund.failed", data: { object: { id: "re_1", payment_intent: intent } } }) as unknown as Stripe.Event;
 
 const line = (quantity = 1) => [{ productId: MARG, quantity, cooking: "NORMAL", supplementIds: [], choices: MEDIUM }];
 const pickup = (over: Record<string, unknown> = {}) => ({
@@ -125,7 +147,179 @@ describe("Stripe events", () => {
   });
 
   test("unknown events are ignored", async () => {
-    await expect(handleStripeEvent(event("charge.refunded", "ch_1"))).resolves.toBeUndefined();
+    await expect(handleStripeEvent(event("customer.created", "cus_1"))).resolves.toBeUndefined();
+  });
+});
+
+describe("refunds from the admin", () => {
+  const ADMIN = "admin@ofrero.test";
+  const reload = (id: string) => prisma.order.findUniqueOrThrow({ where: { id } });
+  const refundLogs = (orderId: string) =>
+    prisma.orderLog.findMany({ where: { orderId, message: { in: [sentNote, "Déjà remboursée dans Stripe", "Remboursée depuis Stripe"] } } });
+  let sentNote = "";
+
+  /** A delivery paid online, then cancelled by the admin: it waits for a refund. */
+  async function paidThenCancelled() {
+    const order = await place(delivery());
+    await handleStripeEvent(event("payment_intent.succeeded", order.stripePaymentIntentId!));
+    await advanceOrderStatus(order.id, "CANCELLED", ADMIN);
+    const cancelled = await reload(order.id);
+    sentNote = `Remboursement envoyé à Stripe : ${formatEuros(cancelled.totalCents)}`;
+    return cancelled;
+  }
+
+  beforeEach(() => {
+    stripeCalls.refunds.length = 0;
+    stripeCalls.refundOutcomes.length = 0;
+    stripeCalls.beforeRefund = null;
+  });
+
+  test("the history of an order to refund no longer sends the admin to the Stripe dashboard", async () => {
+    const cancelledAfterPaying = await paidThenCancelled();
+    const paidAfterCancelling = await place(delivery());
+    await advanceOrderStatus(paidAfterCancelling.id, "CANCELLED", ADMIN);
+    await handleStripeEvent(event("payment_intent.succeeded", paidAfterCancelling.stripePaymentIntentId!));
+    const notes = await prisma.orderLog.findMany({
+      where: { orderId: { in: [cancelledAfterPaying.id, paidAfterCancelling.id] }, message: { contains: "rembourser" } },
+    });
+    expect(notes.map((n) => n.message).sort()).toEqual([
+      "Commande payée en ligne puis annulée : à rembourser",
+      "Paiement reçu après annulation : à rembourser",
+    ]);
+  });
+
+  test("the admin refunds a cancelled paid order in one go", async () => {
+    const order = await paidThenCancelled();
+    expect(await refundOrder(order.id, ADMIN)).toEqual({ ok: true });
+    expect(stripeCalls.refunds).toEqual([order.stripePaymentIntentId]);
+    expect((await reload(order.id)).refundStatus).toBe("DONE");
+    const logs = await refundLogs(order.id);
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).toMatchObject({ message: sentNote, createdBy: ADMIN, status: "CANCELLED" });
+  });
+
+  test("two refunds at once end in one refunded order and one log line", async () => {
+    const order = await paidThenCancelled();
+    stripeCalls.refundOutcomes.push("REFUNDED", "ALREADY_REFUNDED");
+    const results = await Promise.all([refundOrder(order.id, ADMIN), refundOrder(order.id, ADMIN)]);
+    expect(results).toContainEqual({ ok: true });
+    expect((await reload(order.id)).refundStatus).toBe("DONE");
+    expect(await refundLogs(order.id)).toHaveLength(1);
+  });
+
+  test("a payment already refunded in Stripe marks the order refunded", async () => {
+    const order = await paidThenCancelled();
+    stripeCalls.refundOutcomes.push("ALREADY_REFUNDED");
+    expect(await refundOrder(order.id, ADMIN)).toEqual({ ok: true });
+    expect((await reload(order.id)).refundStatus).toBe("DONE");
+    expect((await refundLogs(order.id)).map((l) => l.message)).toEqual(["Déjà remboursée dans Stripe"]);
+  });
+
+  test("a refund Stripe declines leaves the order to refund", async () => {
+    const order = await paidThenCancelled();
+    stripeCalls.refundOutcomes.push("REFUSED");
+    expect(await refundOrder(order.id, ADMIN)).toEqual({ ok: false, error: "STRIPE_REFUSED" });
+    expect((await reload(order.id)).refundStatus).toBe("PENDING");
+    expect(await refundLogs(order.id)).toHaveLength(0);
+  });
+
+  test("Stripe being unreachable leaves the order to refund", async () => {
+    const order = await paidThenCancelled();
+    stripeCalls.refundOutcomes.push("THROW");
+    expect(await refundOrder(order.id, ADMIN)).toEqual({ ok: false, error: "STRIPE_UNAVAILABLE" });
+    expect((await reload(order.id)).refundStatus).toBe("PENDING");
+  });
+
+  test("an order with nothing to refund never reaches Stripe", async () => {
+    const atPickup = await place(pickup());
+    await advanceOrderStatus(atPickup.id, "CANCELLED", ADMIN);
+    expect(await refundOrder(atPickup.id, ADMIN)).toEqual({ ok: false, error: "NOTHING_TO_REFUND" });
+
+    const done = await paidThenCancelled();
+    await refundOrder(done.id, ADMIN);
+    stripeCalls.refunds.length = 0;
+    expect(await refundOrder(done.id, ADMIN)).toEqual({ ok: false, error: "NOTHING_TO_REFUND" });
+    expect(stripeCalls.refunds).toEqual([]);
+  });
+
+  test("an order Stripe cannot refund (dispute) is settled by hand once, without reaching Stripe", async () => {
+    const order = await paidThenCancelled();
+    stripeCalls.refundOutcomes.push("REFUSED");
+    expect(await refundOrder(order.id, ADMIN)).toEqual({ ok: false, error: "STRIPE_REFUSED" });
+    stripeCalls.refunds.length = 0;
+
+    expect(await settleRefundByHand(order.id, ADMIN)).toBe(true);
+    expect(await settleRefundByHand(order.id, ADMIN)).toBe(false);
+    expect(stripeCalls.refunds).toEqual([]);
+    expect((await reload(order.id)).refundStatus).toBe("DONE");
+    const notes = await prisma.orderLog.findMany({ where: { orderId: order.id, message: "Réglée à la main, sans remboursement par Stripe" } });
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toMatchObject({ createdBy: ADMIN, status: "CANCELLED" });
+  });
+
+  test("an order with nothing to refund cannot be settled by hand", async () => {
+    const running = await place(delivery());
+    await handleStripeEvent(event("payment_intent.succeeded", running.stripePaymentIntentId!));
+    expect(await settleRefundByHand(running.id, ADMIN)).toBe(false);
+    expect((await reload(running.id)).refundStatus).toBeNull();
+  });
+
+  test("a full refund made in the Stripe dashboard marks a waiting order refunded, once", async () => {
+    const order = await paidThenCancelled();
+    await handleStripeEvent(chargeRefunded(order.stripePaymentIntentId));
+    await handleStripeEvent(chargeRefunded(order.stripePaymentIntentId));
+    expect((await reload(order.id)).refundStatus).toBe("DONE");
+    const logs = await refundLogs(order.id);
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).toMatchObject({ message: "Remboursée depuis Stripe", createdBy: null, status: "CANCELLED" });
+  });
+
+  test("a full refund made in Stripe on a running order marks it refunded", async () => {
+    const order = await place(delivery());
+    await handleStripeEvent(event("payment_intent.succeeded", order.stripePaymentIntentId!));
+    await handleStripeEvent(chargeRefunded({ id: order.stripePaymentIntentId! }));
+    expect(await reload(order.id)).toMatchObject({ status: "RECEIVED", refundStatus: "DONE" });
+  });
+
+  test("cancelling an order already refunded in Stripe keeps it refunded", async () => {
+    const order = await place(delivery());
+    await handleStripeEvent(event("payment_intent.succeeded", order.stripePaymentIntentId!));
+    await handleStripeEvent(chargeRefunded({ id: order.stripePaymentIntentId! }));
+    expect(await advanceOrderStatus(order.id, "CANCELLED", ADMIN)).toEqual({ ok: true });
+    expect(await reload(order.id)).toMatchObject({ status: "CANCELLED", refundStatus: "DONE" });
+    expect(await prisma.orderLog.count({ where: { orderId: order.id, message: { contains: "à rembourser" } } })).toBe(0);
+  });
+
+  test("a partial refund in Stripe changes nothing", async () => {
+    const order = await paidThenCancelled();
+    await handleStripeEvent(chargeRefunded(order.stripePaymentIntentId, false));
+    expect((await reload(order.id)).refundStatus).toBe("PENDING");
+    expect(await refundLogs(order.id)).toHaveLength(0);
+  });
+
+  test("a refund the bank refuses afterwards puts the order back to refund", async () => {
+    const order = await paidThenCancelled();
+    await refundOrder(order.id, ADMIN);
+    await handleStripeEvent(refundFailed(order.stripePaymentIntentId));
+    await handleStripeEvent(refundFailed(order.stripePaymentIntentId));
+    expect((await reload(order.id)).refundStatus).toBe("PENDING");
+    expect(await prisma.orderLog.count({ where: { orderId: order.id, message: "Le remboursement a échoué : à refaire" } })).toBe(1);
+  });
+
+  test("refund events for payments that are not orders change nothing", async () => {
+    const order = await paidThenCancelled();
+    for (const e of [chargeRefunded("pi_inconnu"), chargeRefunded(null), refundFailed("pi_inconnu"), refundFailed(null)]) {
+      await expect(handleStripeEvent(e)).resolves.toBeUndefined();
+    }
+    expect((await reload(order.id)).refundStatus).toBe("PENDING");
+  });
+
+  test("the Stripe webhook arriving during a refund leaves one refund line", async () => {
+    const order = await paidThenCancelled();
+    stripeCalls.beforeRefund = (intentId) => handleStripeEvent(chargeRefunded(intentId));
+    expect(await refundOrder(order.id, ADMIN)).toEqual({ ok: true });
+    expect((await reload(order.id)).refundStatus).toBe("DONE");
+    expect(await refundLogs(order.id)).toHaveLength(1);
   });
 });
 

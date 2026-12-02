@@ -11,7 +11,7 @@ import { formatEuros } from "@/lib/money";
 import { formatParisDay, formatParisTime } from "@/lib/time";
 import { getAdminOrder } from "@/server/admin/orders";
 import { refundPending } from "@/server/lifecycle";
-import { RefundDoneButton } from "@/components/admin/RefundDoneButton";
+import { RefundButton } from "@/components/admin/RefundButton";
 import { requireAdmin } from "@/lib/session";
 import { RATING_LABELS, type RatingScore } from "@/domain/ratings";
 
@@ -42,6 +42,9 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/comma
         <div className="flex flex-wrap items-center gap-3">
           {toCollect ? <span className="rounded-full bg-ember px-3 py-1 text-sm font-bold text-ember-ink">À ENCAISSER</span> : null}
           {toRefund ? <span className="rounded-full bg-danger px-3 py-1 text-sm font-bold text-ember-ink">À REMBOURSER</span> : null}
+          {order.refundStatus === "DONE" ? (
+            <span className="rounded-full border border-line-2 px-3 py-1 text-sm font-bold text-muted-2">REMBOURSÉE</span>
+          ) : null}
           <StatusBadge status={order.status} />
           <Link href={`/admin/commandes/${order.id}/ticket`} target="_blank" className="rounded-xl border border-line-2 px-3 py-2 text-sm max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center">
             Imprimer le ticket
@@ -51,7 +54,7 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/comma
 
       <div className="mt-6 space-y-4">
         <StatusActions orderId={order.id} status={order.status} mode={order.mode} paidOnline={order.paymentMethod === "ONLINE" && order.status !== "PENDING_PAYMENT"} />
-        {toRefund ? <RefundDoneButton orderId={order.id} /> : null}
+        {toRefund ? <RefundButton orderId={order.id} amountCents={order.totalCents} firstName={order.customerFirstName} /> : null}
       </div>
 
       <div className="mt-8 grid gap-4 md:grid-cols-[1.4fr_1fr]">

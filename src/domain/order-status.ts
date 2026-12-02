@@ -68,9 +68,9 @@ export function actionLabel(to: OrderStatus, mode: FulfillmentMode): string {
   }
 }
 
-/** Confirmation before cancelling; an order paid online must then be refunded from Stripe. */
+/** Confirmation before cancelling; an order paid online is then refunded from its admin page. */
 export function cancelConfirmText(paidOnline: boolean): string {
   return paidOnline
-    ? "Annuler cette commande ? Elle a été payée en ligne : pense à la rembourser depuis Stripe (elle sera marquée « À rembourser »)."
+    ? "Annuler cette commande ? Elle a été payée en ligne : elle sera marquée « À rembourser », et tu pourras la rembourser depuis sa fiche."
     : "Annuler cette commande ? Le stock et la pizza offerte seront rendus.";
 }
