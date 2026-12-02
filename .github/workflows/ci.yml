@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      db:
+        image: postgres:17
+        env:
+          POSTGRES_USER: ofrero
+          POSTGRES_PASSWORD: ofrero
+          POSTGRES_DB: ofrero_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U ofrero -d ofrero_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      # The integration suite and its global setup read .env.test.
+      - run: cp .env.test.example .env.test
+
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - run: npm run test:int
