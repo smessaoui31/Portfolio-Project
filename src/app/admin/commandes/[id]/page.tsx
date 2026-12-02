@@ -24,7 +24,7 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/comma
   const order = await getAdminOrder(id);
   if (!order) notFound();
   const toCollect = order.paymentMethod === "AT_PICKUP" && !["COMPLETED", "CANCELLED", "NOT_COLLECTED"].includes(order.status);
-  const toRefund = refundPending(order.logs);
+  const toRefund = refundPending(order);
 
   return (
     <div className="max-w-4xl">

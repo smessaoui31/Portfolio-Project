@@ -305,6 +305,11 @@ enum OrderSource {
   REORDER
 }
 
+enum RefundStatus {
+  PENDING
+  DONE
+}
+
 enum OrderStatus {
   PENDING_PAYMENT
   RECEIVED
@@ -347,6 +352,8 @@ model Order {
   printedAt             DateTime?
   /// REORDER when placed from "Recommander" (home card or account history).
   source                OrderSource     @default(WEB)
+  /// Set when money was taken for an order that will not be served; DONE once refunded in Stripe.
+  refundStatus          RefundStatus?
   rating                OrderRating?
   items                 OrderItem[]
   logs                  OrderLog[]

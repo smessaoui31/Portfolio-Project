@@ -116,7 +116,9 @@ describe("Stripe events", () => {
     expect(await advanceOrderStatus(order.id, "CANCELLED", "admin@ofrero.test")).toEqual({ ok: true });
     await handleStripeEvent(event("payment_intent.succeeded", order.stripePaymentIntentId!));
     await handleStripeEvent(event("payment_intent.succeeded", order.stripePaymentIntentId!));
-    expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe("CANCELLED");
+    const after = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect(after.status).toBe("CANCELLED");
+    expect(after.refundStatus).toBe("PENDING");
     expect(sent).toHaveLength(0);
     const refundLogs = await prisma.orderLog.findMany({ where: { orderId: order.id, message: { contains: "rembourser" } } });
     expect(refundLogs).toHaveLength(1);
@@ -241,16 +243,19 @@ describe("unpaid online orders", () => {
     const order = await place(delivery());
     await handleStripeEvent(event("payment_intent.succeeded", order.stripePaymentIntentId!));
     await advanceOrderStatus(order.id, "CANCELLED", "admin@ofrero.test");
-    const logs = () => prisma.orderLog.findMany({ where: { orderId: order.id } });
-    expect(refundPending(await logs())).toBe(true);
+    const reload = () => prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect(refundPending(await reload())).toBe(true);
     await markRefunded(order.id, "admin@ofrero.test");
-    expect(refundPending(await logs())).toBe(false);
+    expect((await reload()).refundStatus).toBe("DONE");
+    await markRefunded(order.id, "admin@ofrero.test");
+    const done = await prisma.orderLog.count({ where: { orderId: order.id, message: "Remboursement effectué" } });
+    expect(done).toBe(1);
   });
 
   test("a cancelled order paid at pickup needs no refund", async () => {
     const order = await place(pickup());
     await advanceOrderStatus(order.id, "CANCELLED", "admin@ofrero.test");
-    expect(refundPending(await prisma.orderLog.findMany({ where: { orderId: order.id } }))).toBe(false);
+    expect(refundPending(await prisma.order.findUniqueOrThrow({ where: { id: order.id } }))).toBe(false);
   });
 
   test("the payment return page confirms with Stripe when the webhook is late", async () => {

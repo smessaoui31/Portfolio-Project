@@ -1,5 +1,6 @@
 import { beforeEach, expect, test } from "vitest";
 import { prisma } from "@/lib/db";
+import { markRefunded } from "../lifecycle";
 import { resetDb } from "../test/db";
 import { makeOrder, makeSupplement } from "../test/fixtures";
 import { countNewOrders, countRefundsToDo, getAdminOrder, listOrders, listServiceBoard } from "./orders";
@@ -65,9 +66,9 @@ test("countNewOrders counts orders received after a date", async () => {
 
 test("countRefundsToDo counts cancelled paid orders not yet refunded", async () => {
   const order = await makeOrder({ status: "CANCELLED", paymentMethod: "ONLINE" });
-  await prisma.orderLog.create({ data: { orderId: order.id, status: "CANCELLED", message: "Commande payée en ligne puis annulée : à rembourser depuis Stripe" } });
+  await prisma.order.update({ where: { id: order.id }, data: { refundStatus: "PENDING" } });
   expect(await countRefundsToDo()).toBe(1);
-  await prisma.orderLog.create({ data: { orderId: order.id, status: "CANCELLED", message: "Remboursement effectué" } });
+  await markRefunded(order.id, "admin@ofrero.test");
   expect(await countRefundsToDo()).toBe(0);
 });
 

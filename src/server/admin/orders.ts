@@ -37,7 +37,7 @@ export async function listOrders(filter: {
       ...(filter.mode ? { mode: filter.mode } : {}),
     },
     orderBy: [{ slotAt: "asc" }, { number: "asc" }],
-    include: { items: { select: { quantity: true } }, logs: { select: { message: true } } },
+    include: { items: { select: { quantity: true } } },
   });
   return orders.map((o) => ({
     id: o.id,
@@ -50,7 +50,7 @@ export async function listOrders(filter: {
     phone: o.customerPhone,
     totalCents: o.totalCents,
     itemsCount: o.items.reduce((sum, i) => sum + i.quantity, 0),
-    needsRefund: refundPending(o.logs),
+    needsRefund: refundPending(o),
     printedAt: o.printedAt,
   }));
 }
@@ -122,9 +122,5 @@ export async function countNewOrders(since: Date): Promise<{ count: number; newe
 
 /** Cancelled orders that were paid online and still wait for a refund in Stripe. */
 export async function countRefundsToDo(): Promise<number> {
-  const flagged = await prisma.order.findMany({
-    where: { logs: { some: { message: { contains: "à rembourser" } } } },
-    select: { logs: { select: { message: true } } },
-  });
-  return flagged.filter((o) => refundPending(o.logs)).length;
+  return prisma.order.count({ where: { refundStatus: "PENDING" } });
 }

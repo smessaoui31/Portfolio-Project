@@ -4,7 +4,7 @@ import { creditReferralBonus } from "./referrals";
 import { choiceText } from "@/domain/options";
 import { nextStatuses, trackingSteps } from "@/domain/order-status";
 import type { Cooking, FulfillmentMode, OrderStatus, PaymentMethod } from "@/domain/types";
-import type { Prisma } from "@/generated/prisma/client";
+import type { Prisma, RefundStatus } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { notifyOrderReceived } from "./notifications";
 import { releaseOrderResources } from "./order-resources";
@@ -17,16 +17,17 @@ const PAID_STATUSES: OrderStatus[] = ["RECEIVED", "IN_OVEN", "READY", "OUT_FOR_D
 export const PENDING_PAYMENT_MAX_MINUTES = 30;
 
 /** True when the order was paid online, then cancelled, and nobody marked the refund as done. */
-export function refundPending(logs: { message: string | null }[]): boolean {
-  const flagged = logs.some((l) => l.message === REFUND_NOTE || l.message === CANCEL_REFUND_NOTE);
-  return flagged && !logs.some((l) => l.message === REFUNDED_NOTE);
+export function refundPending(order: { refundStatus: RefundStatus | null }): boolean {
+  return order.refundStatus === "PENDING";
 }
 
 export async function markRefunded(orderId: string, actor: string): Promise<void> {
-  const logs = await prisma.orderLog.findMany({ where: { orderId }, select: { message: true, status: true } });
-  if (!refundPending(logs)) return;
-  const order = await prisma.order.findUniqueOrThrow({ where: { id: orderId }, select: { status: true } });
-  await prisma.orderLog.create({ data: { orderId, status: order.status, message: REFUNDED_NOTE, createdBy: actor } });
+  await prisma.$transaction(async (tx) => {
+    const { count } = await tx.order.updateMany({ where: { id: orderId, refundStatus: "PENDING" }, data: { refundStatus: "DONE" } });
+    if (count === 0) return;
+    const order = await tx.order.findUniqueOrThrow({ where: { id: orderId }, select: { status: true } });
+    await tx.orderLog.create({ data: { orderId, status: order.status, message: REFUNDED_NOTE, createdBy: actor } });
+  });
 }
 
 /** Ends an unpaid online order: Stripe intent cancelled, stock and reward released. */
@@ -103,6 +104,7 @@ export async function advanceOrderStatus(
     if (to === "NOT_COLLECTED") await tx.loyaltyEntry.deleteMany({ where: { orderId, kind: "REDEEM" } });
     await tx.orderLog.create({ data: { orderId, status: to, createdBy: actor } });
     if (to === "CANCELLED" && paidOnline) {
+      await tx.order.update({ where: { id: orderId }, data: { refundStatus: "PENDING" } });
       await tx.orderLog.create({ data: { orderId, status: to, message: CANCEL_REFUND_NOTE, createdBy: actor } });
     }
     return true;
@@ -155,10 +157,11 @@ export async function markOrderPaid(intentId: string): Promise<void> {
     return;
   }
   if (order.status === "CANCELLED" || order.status === "FAILED") {
-    const flagged = await prisma.orderLog.count({ where: { orderId: order.id, message: REFUND_NOTE } });
-    if (flagged === 0) {
-      await prisma.orderLog.create({ data: { orderId: order.id, status: order.status, message: REFUND_NOTE } });
-    }
+    await prisma.$transaction(async (tx) => {
+      const { count } = await tx.order.updateMany({ where: { id: order.id, refundStatus: null }, data: { refundStatus: "PENDING" } });
+      if (count === 0) return;
+      await tx.orderLog.create({ data: { orderId: order.id, status: order.status, message: REFUND_NOTE } });
+    });
   }
 }
 
