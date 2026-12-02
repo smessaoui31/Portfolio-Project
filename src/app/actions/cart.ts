@@ -1,28 +1,15 @@
 "use server";
 
-import { z } from "zod";
 import { CartError, priceCart, type PricedCart } from "@/domain/pricing";
 import type { CartLineInput } from "@/domain/types";
 import { now } from "@/lib/clock";
 import { getSession } from "@/lib/session";
 import { describeLines, mergeIntoAccount, saveCart, type DescribedLine } from "@/server/cart";
 import { getCurrentEditionProductId, getPricedProducts } from "@/server/catalog";
-import { orderErrorMessage } from "@/server/orders";
+import { cartLinesSchema as linesSchema, orderErrorMessage } from "@/server/orders";
 import { getLoyaltySummary } from "@/server/loyalty";
 import { checkOrderableLines } from "@/server/reorder";
 import { getSettings } from "@/server/settings";
-
-const linesSchema = z
-  .array(
-    z.object({
-      productId: z.string().min(1),
-      quantity: z.number(),
-      cooking: z.enum(["NORMAL", "WELL_DONE", "LIGHTLY_COOKED"]),
-      supplementIds: z.array(z.string()).max(10),
-      choices: z.array(z.object({ slotId: z.string(), optionId: z.string() })).max(12).default([]),
-    }),
-  )
-  .max(30);
 
 const clean = (lines: CartLineInput[]): CartLineInput[] =>
   lines.map(({ productId, quantity, cooking, supplementIds, choices }) => ({ productId, quantity, cooking, supplementIds, choices: choices ?? [] }));

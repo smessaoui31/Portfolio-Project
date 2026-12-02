@@ -23,6 +23,7 @@ const phone = z
   .transform((s) => s.replace(/[\s.-]/g, ""))
   .refine((s) => /^(0\d{9}|\+33\d{9})$/.test(s));
 
+/** A cart line as the browser sends it. The quantity is checked by `priceCart`, which names the error. */
 const lineSchema = z.object({
   productId: z.string().min(1),
   quantity: z.number(),
@@ -30,6 +31,8 @@ const lineSchema = z.object({
   supplementIds: z.array(z.string()).max(10),
   choices: z.array(z.object({ slotId: z.string(), optionId: z.string() })).max(12).default([]),
 });
+
+export const cartLinesSchema = z.array(lineSchema).max(30);
 
 export const placeOrderSchema = z.object({
   mode: z.enum(["PICKUP", "DELIVERY"]),
@@ -49,7 +52,7 @@ export const placeOrderSchema = z.object({
       city: z.string().trim().min(1).max(60),
     })
     .optional(),
-  lines: z.array(lineSchema).max(30),
+  lines: cartLinesSchema,
   rewardLineIndex: z.number().int().min(0).optional(),
   /** REORDER when the order comes from "Recommander"; only used for the retention metrics. */
   source: z.enum(["WEB", "REORDER"]).default("WEB"),
