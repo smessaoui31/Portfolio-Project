@@ -148,6 +148,42 @@ body {
 }
 
 /*
+ * Order intro (the pizza going into the oven): if JavaScript never runs, the intro rendered by
+ * the server steps aside on its own instead of covering the tracking page for good.
+ */
+@keyframes oven-intro-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.oven-intro-fallback {
+  animation: oven-intro-out 0.4s ease-in 5s forwards;
+}
+
+/*
+ * The first frame of the welcome: the server renders the still picture, but when the animation is
+ * going to play (scripts on, no reduced motion) the oven and the words wait hidden for it to bring
+ * them in. If the scripts are late, the fallback shows the still picture after 1.2 s anyway.
+ */
+@keyframes oven-intro-in {
+  to {
+    opacity: 1;
+  }
+}
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  [data-oven-intro] :is([data-part="oven"], [data-part="say"]) {
+    opacity: 0;
+  }
+
+  .oven-intro-fallback :is([data-part="oven"], [data-part="say"]) {
+    animation: oven-intro-in 0.4s ease-out 1.2s forwards;
+  }
+}
+
+/*
  * Press feedback: whatever you tap sinks a little and springs back.
  * Only the `scale` property is used, so Motion (which drives `transform`) is never fought.
  */
