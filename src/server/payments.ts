@@ -15,6 +15,30 @@ export async function cancelPaymentIntent(intentId: string): Promise<void> {
   }
 }
 
+export type RefundOutcome = "REFUNDED" | "ALREADY_REFUNDED" | "REFUSED";
+
+/** Stripe answered and said no (dispute, balance, key without rights): the same refund will fail again. */
+const REFUSING_ERRORS = ["StripeInvalidRequestError", "StripeCardError", "StripePermissionError", "StripeAuthenticationError"];
+
+/**
+ * Refunds what is left of the payment. A refund still processing at the bank counts as done.
+ * Stripe out of reach or busy (network, 5xx, rate limit) is thrown to the caller, to retry later.
+ */
+export async function refundPayment(intentId: string, orderId: string): Promise<RefundOutcome> {
+  try {
+    const refund = await getStripe().refunds.create({ payment_intent: intentId, metadata: { orderId } });
+    return refund.status === "succeeded" || refund.status === "pending" ? "REFUNDED" : "REFUSED";
+  } catch (error) {
+    const { type, code } = error as { type?: unknown; code?: unknown };
+    if (code === "charge_already_refunded") return "ALREADY_REFUNDED";
+    if (typeof type === "string" && REFUSING_ERRORS.includes(type)) {
+      console.warn("[paiement] remboursement refusé par Stripe", type, code);
+      return "REFUSED";
+    }
+    throw error;
+  }
+}
+
 export async function retrievePaymentIntentStatus(intentId: string): Promise<string> {
   return (await getStripe().paymentIntents.retrieve(intentId)).status;
 }
@@ -28,7 +52,9 @@ export async function createPaymentIntent(order: {
   const intent = await getStripe().paymentIntents.create({
     amount: order.totalCents,
     currency: "eur",
-    automatic_payment_methods: { enabled: true },
+    // Card only, whatever the dashboard enables: Apple Pay and Google Pay pay by card, while
+    // Klarna, Bancontact and the like make no sense for a pizza ordered tonight.
+    allowed_payment_method_types: ["card"],
     metadata: { orderId: order.id, number: String(order.number) },
     receipt_email: order.customerEmail,
     description: `O'Frero commande n°${String(order.number).padStart(4, "0")}`,

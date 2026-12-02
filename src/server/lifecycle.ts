@@ -8,11 +8,17 @@ import type { Prisma, RefundStatus } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { notifyOrderReceived } from "./notifications";
 import { releaseOrderResources } from "./order-resources";
-import { cancelPaymentIntent, retrievePaymentIntentStatus } from "./payments";
+import { formatEuros } from "@/lib/money";
+import { cancelPaymentIntent, refundPayment, retrievePaymentIntentStatus, type RefundOutcome } from "./payments";
 
-const REFUND_NOTE = "Paiement reçu après annulation : à rembourser depuis Stripe";
-const CANCEL_REFUND_NOTE = "Commande payée en ligne puis annulée : à rembourser depuis Stripe";
+const REFUND_NOTE = "Paiement reçu après annulation : à rembourser";
+const CANCEL_REFUND_NOTE = "Commande payée en ligne puis annulée : à rembourser";
 const REFUNDED_NOTE = "Remboursement effectué";
+const REFUND_SENT_NOTE = "Remboursement envoyé à Stripe : ";
+const ALREADY_REFUNDED_NOTE = "Déjà remboursée dans Stripe";
+const REFUNDED_IN_STRIPE_NOTE = "Remboursée depuis Stripe";
+const REFUND_FAILED_NOTE = "Le remboursement a échoué : à refaire";
+const SETTLED_BY_HAND_NOTE = "Réglée à la main, sans remboursement par Stripe";
 const PAID_STATUSES: OrderStatus[] = ["RECEIVED", "IN_OVEN", "READY", "OUT_FOR_DELIVERY"];
 export const PENDING_PAYMENT_MAX_MINUTES = 30;
 
@@ -21,13 +27,48 @@ export function refundPending(order: { refundStatus: RefundStatus | null }): boo
   return order.refundStatus === "PENDING";
 }
 
-export async function markRefunded(orderId: string, actor: string): Promise<void> {
-  await prisma.$transaction(async (tx) => {
+/** Waiting refund marked done, with one history line. False when it was not waiting (already done, or never due). */
+export async function markRefunded(orderId: string, actor: string | null, message = REFUNDED_NOTE): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
     const { count } = await tx.order.updateMany({ where: { id: orderId, refundStatus: "PENDING" }, data: { refundStatus: "DONE" } });
-    if (count === 0) return;
+    if (count === 0) return false;
     const order = await tx.order.findUniqueOrThrow({ where: { id: orderId }, select: { status: true } });
-    await tx.orderLog.create({ data: { orderId, status: order.status, message: REFUNDED_NOTE, createdBy: actor } });
+    await tx.orderLog.create({ data: { orderId, status: order.status, message, createdBy: actor } });
+    return true;
   });
+}
+
+export type RefundOrderResult = { ok: true } | { ok: false; error: "NOTHING_TO_REFUND" | "STRIPE_REFUSED" | "STRIPE_UNAVAILABLE" };
+
+/**
+ * The admin refunds an order waiting for it: everything left on the payment goes back through Stripe.
+ * Two clicks at once refund once: Stripe refuses a second full refund, and the order is marked once.
+ */
+export async function refundOrder(orderId: string, actor: string): Promise<RefundOrderResult> {
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    select: { refundStatus: true, stripePaymentIntentId: true, totalCents: true },
+  });
+  if (order?.refundStatus !== "PENDING" || !order.stripePaymentIntentId) return { ok: false, error: "NOTHING_TO_REFUND" };
+
+  let outcome: RefundOutcome;
+  try {
+    outcome = await refundPayment(order.stripePaymentIntentId, orderId);
+  } catch (error) {
+    console.warn("[paiement] remboursement impossible", orderId, error instanceof Error ? error.message : error);
+    return { ok: false, error: "STRIPE_UNAVAILABLE" };
+  }
+  if (outcome === "REFUSED") return { ok: false, error: "STRIPE_REFUSED" };
+  await markRefunded(orderId, actor, outcome === "REFUNDED" ? `${REFUND_SENT_NOTE}${formatEuros(order.totalCents)}` : ALREADY_REFUNDED_NOTE);
+  return { ok: true };
+}
+
+/**
+ * For an order Stripe cannot refund (a dispute, a refund already made another way): the admin closes it
+ * without any Stripe call. False when nothing was waiting.
+ */
+export function settleRefundByHand(orderId: string, actor: string): Promise<boolean> {
+  return markRefunded(orderId, actor, SETTLED_BY_HAND_NOTE);
 }
 
 /** Ends an unpaid online order: Stripe intent cancelled, stock and reward released. */
@@ -104,8 +145,9 @@ export async function advanceOrderStatus(
     if (to === "NOT_COLLECTED") await tx.loyaltyEntry.deleteMany({ where: { orderId, kind: "REDEEM" } });
     await tx.orderLog.create({ data: { orderId, status: to, createdBy: actor } });
     if (to === "CANCELLED" && paidOnline) {
-      await tx.order.update({ where: { id: orderId }, data: { refundStatus: "PENDING" } });
-      await tx.orderLog.create({ data: { orderId, status: to, message: CANCEL_REFUND_NOTE, createdBy: actor } });
+      // An order already refunded in the Stripe dashboard stays refunded.
+      const flagged = await tx.order.updateMany({ where: { id: orderId, refundStatus: null }, data: { refundStatus: "PENDING" } });
+      if (flagged.count > 0) await tx.orderLog.create({ data: { orderId, status: to, message: CANCEL_REFUND_NOTE, createdBy: actor } });
     }
     return true;
   });
@@ -195,9 +237,26 @@ export async function markOrderFailed(intentId: string): Promise<void> {
   });
 }
 
+const intentIdOf = (ref: string | { id: string } | null): string | null => (ref === null || typeof ref === "string" ? ref : ref.id);
+
+/** Moves the refund state of the order paid by `intentId`, with one history line when it changed. */
+async function setRefundFromStripe(intentId: string, from: (RefundStatus | null)[], to: RefundStatus, message: string): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    const order = await tx.order.findUnique({ where: { stripePaymentIntentId: intentId }, select: { id: true, status: true } });
+    if (!order) return;
+    const { count } = await tx.order.updateMany({
+      where: { id: order.id, OR: from.map((refundStatus) => ({ refundStatus })) },
+      data: { refundStatus: to },
+    });
+    if (count === 0) return;
+    await tx.orderLog.create({ data: { orderId: order.id, status: order.status, message } });
+  });
+}
+
 /**
  * `payment_intent.payment_failed` is one failed attempt: the customer can retry with the
  * same intent, so the order stays payable. Only `payment_intent.canceled` ends it.
+ * A full refund in Stripe (dashboard included) marks the order refunded; a partial one changes nothing.
  */
 export async function handleStripeEvent(event: Stripe.Event): Promise<void> {
   switch (event.type) {
@@ -207,6 +266,16 @@ export async function handleStripeEvent(event: Stripe.Event): Promise<void> {
     case "payment_intent.canceled":
       await markOrderFailed(event.data.object.id);
       break;
+    case "charge.refunded": {
+      const intentId = intentIdOf(event.data.object.payment_intent);
+      if (event.data.object.refunded && intentId) await setRefundFromStripe(intentId, [null, "PENDING"], "DONE", REFUNDED_IN_STRIPE_NOTE);
+      break;
+    }
+    case "refund.failed": {
+      const intentId = intentIdOf(event.data.object.payment_intent);
+      if (intentId) await setRefundFromStripe(intentId, ["DONE"], "PENDING", REFUND_FAILED_NOTE);
+      break;
+    }
     default:
       break;
   }
