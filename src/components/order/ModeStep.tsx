@@ -52,7 +52,10 @@ export function ModeStep({
       if (cancelled) return;
       setSlots(result);
       const keep = result && slot && (result.slots.includes(slot) || result.match?.slots.includes(slot));
-      onSlotChange(keep ? slot : null);
+      // Nothing chosen yet: the earliest time, so "Continuer" works straight away.
+      if (keep) onSlotChange(slot);
+      else if (result) onSlotChange(result.asap, true);
+      else onSlotChange(null);
     });
     return () => {
       cancelled = true;

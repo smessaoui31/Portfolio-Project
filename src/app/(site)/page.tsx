@@ -88,7 +88,8 @@ export default async function HomePage() {
           <div>
             <h2 className="font-display text-5xl md:text-6xl">Ta carte de fidélité</h2>
             <p className="mt-3 mb-8 text-muted-2">
-              Une pizza achetée, un tampon. Au bout de {settings.stampsForReward} tampons, la pizza suivante est offerte. Le
+              Une commande à emporter avec une pizza, un tampon : la livraison n&apos;en donne pas. Au bout de{" "}
+              {settings.stampsForReward} tampons, la pizza suivante est offerte. Le
               compte est facultatif, mais il garde tes tampons et tes commandes.
             </p>
             <LoyaltyCard

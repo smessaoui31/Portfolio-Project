@@ -12,8 +12,11 @@ export type ActionBarPrimary = {
 
 /** Fixed bar on phones and tablets: the main action plus a call button. Hidden from 1024px. */
 export function ActionBar({ primary }: { primary: ActionBarPrimary }) {
-  const classes = `flex h-14 flex-1 items-center justify-between gap-3 rounded-2xl bg-ember px-5 text-[15px] font-bold text-ember-ink shadow-[0_10px_30px_-10px_rgba(255,90,31,0.6)] transition active:brightness-95 ${
-    primary.disabled ? "pointer-events-none opacity-40" : ""
+  // Disabled stays opaque: the bar floats over the page and must hide what scrolls behind it.
+  const classes = `flex h-14 flex-1 items-center justify-between gap-3 rounded-2xl px-5 text-[15px] font-bold transition ${
+    primary.disabled
+      ? "pointer-events-none border border-line-2 bg-surface-2 text-muted-2"
+      : "bg-ember text-ember-ink shadow-[0_10px_30px_-10px_rgba(255,90,31,0.6)] active:brightness-95"
   }`;
   const content = (
     <>

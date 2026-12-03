@@ -34,6 +34,30 @@ test("a slot that is too early is not offered", async ({ page }) => {
   await expect(page.getByRole("button", { name: "19:15", exact: true })).toHaveCount(0);
 });
 
+test("the checkout picks the earliest slot so the customer can go on", async ({ page }) => {
+  await page.goto("/carte");
+  await page.getByRole("button", { name: /^Margarita,/ }).click();
+  await page.getByRole("button", { name: /Ajouter au panier/ }).click();
+  await page.goto("/commande");
+  await expect(page.getByRole("button", { name: /^Dès que possible/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Continuer" })).toBeEnabled();
+});
+
+test("the home page says which orders earn a stamp", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText(/Une commande à emporter avec une pizza, un tampon/)).toBeVisible();
+  await expect(page.getByText(/Une pizza achetée/)).toHaveCount(0);
+});
+
+test("the phone order bar hides the menu behind it while the cart is empty", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/carte");
+  const bar = page.getByRole("link", { name: "Choisis tes pizzas" });
+  await expect(bar).toBeVisible();
+  await expect(bar).toHaveCSS("opacity", "1");
+  await expect(bar).toHaveCSS("background-color", "rgb(34, 26, 20)");
+});
+
 test("a guest composes a Menu Tribu with two pizzas", async ({ page }) => {
   await page.goto("/carte");
   await page.getByRole("button", { name: /^Menu Tribu,/ }).click();
